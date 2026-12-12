@@ -1161,12 +1161,26 @@
     .pt-intro-emblem .em-ring,
     .pt-intro.emblem-hit::after { animation-duration: 0.01s; }
   }
+
+  /* ===== A-plan: emblem at the top of the left rail ===== */
+  .rail-emblem {
+    width: 34px; height: 34px; border-radius: 50%; display: block; flex: 0 0 auto;
+    box-shadow: 0 0 0 1px rgba(255, 154, 82, 0.30), 0 8px 16px -8px rgba(0, 0, 0, 0.95);
+    filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 9px rgba(255, 140, 66, 0.22));
+  }
+  @media (min-width: 840px) {
+    .rail-brand { flex-wrap: wrap; row-gap: 4px; }
+    .rail-emblem { width: 30px; height: 30px; }
+    .rail-brand-text { flex: 1 1 auto; overflow: hidden; }
+    .rail-brand-name, .rail-brand-sub { overflow: hidden; text-overflow: ellipsis; }
+  }
 </style>
 </head>
 <body>
 <div class="studio">
   <aside class="rail" aria-label="K-Padel Arena Studio">
     <div class="rail-brand">
+      <img class="rail-emblem" src="k-padel-emblem-192.png" alt="">
       <button type="button" class="rail-mark" id="railMark" onclick="onRailMarkClick()" title="계정" aria-label="계정">
         <span class="rail-mark-name" id="railMarkName">KP</span>
       </button>
@@ -1564,46 +1578,65 @@ function trTitle(item) {
   return item.title;
 }
 
+/* the five K-Padel Arena clubs (same list, order and courts as the original app keeps saved) */
 const DEFAULT_BRANCHES = [
-  { id: 'yongsan', name: '용산 MMOVE', courts: ['코트 1(H)', '코트 2(G)', '코트 3'], amenities: ['주차', '탈의실', '화장실', '라켓대여'] },
-  { id: 'dongtan', name: '동탄 Garros', courts: ['코트 1(R)', '코트 2(R)'], amenities: ['주차', '탈의실', '샤워시설', '화장실', '라켓대여'] },
-  { id: 'gimpo', name: '김포 PSA', courts: ['코트 1', '코트 2', '코트 3'], amenities: ['주차', '탈의실', '샤워시설', '화장실', '라켓대여', '와이파이'] }
+  { id: 'b1796556128933', name: 'K-Padel Arena_서울강동점', courts: ['인도어 1', '인도어 2'], amenities: ['주차', '탈의실', '화장실', '샤워시설', '라켓대여', '와이파이'], customName: true, indoor: 2, outdoor: 0 },
+  { id: 'yongsan', name: '용산 MMOVE', courts: ['아웃도어 1', '아웃도어 2', '아웃도어 3', '아웃도어 4'], amenities: ['주차', '탈의실', '화장실', '라켓대여'], customName: true, indoor: 0, outdoor: 4 },
+  { id: 'dongtan', name: '동탄 Garros', courts: ['아웃도어 1', '아웃도어 2'], amenities: ['주차', '탈의실', '샤워시설', '화장실', '라켓대여'], customName: true, indoor: 0, outdoor: 2 },
+  { id: 'gimpo', name: '김포 PS', courts: ['인도어 1'], amenities: ['주차', '탈의실', '샤워시설', '화장실', '라켓대여', '와이파이'], customName: true, indoor: 1, outdoor: 0 },
+  { id: 'b1796556443261', name: '김포 PSA', courts: ['인도어 1', '인도어 2'], amenities: ['주차', '탈의실', '화장실', '샤워시설', '라켓대여', '와이파이'], customName: true, indoor: 2, outdoor: 0 }
 ];
+
+/* the three-branch list this app was first seeded with — recognised so an untouched saved list can be upgraded */
+const LEGACY_DEFAULT_BRANCHES = [
+  { id: 'yongsan', name: '용산 MMOVE', courts: ['코트 1(H)', '코트 2(G)', '코트 3'] },
+  { id: 'dongtan', name: '동탄 Garros', courts: ['코트 1(R)', '코트 2(R)'] },
+  { id: 'gimpo', name: '김포 PSA', courts: ['코트 1', '코트 2', '코트 3'] }
+];
+
+/* club photos that ship with the app: shown until an admin uploads a photo or removes this one */
+const DEFAULT_BRANCH_PHOTOS = {
+  'b1796556128933': 'branch-gangdong.jpg',
+  'yongsan': 'branch-yongsan.jpg',
+  'dongtan': 'branch-dongtan.jpg',
+  'gimpo': 'branch-gimpo-ps.jpg',
+  'b1796556443261': 'branch-gimpo-psa.jpg'
+};
 
 const DEFAULT_MATCHES = [
   {
     id: 'm1', type: '리그',
     title: { ko: 'K-Padel Arena League KP 시즌 1', en: 'K-Padel Arena League KP Season 1', zh: 'K-Padel Arena League KP 第1赛季', es: 'K-Padel Arena League KP Temporada 1' },
-    branchId: 'yongsan', court: '코트 1(H)',
+    branchId: 'yongsan', court: '아웃도어 1',
     date: '2026-12-06', time: '14:30', duration: 90, levels: ['Bronze', 'Silver', 'Gold+'],
     booked: true, players: ['문서영', '안리나', '이광표', '이중예'], maxPlayers: 4
   },
   {
     id: 'm2', type: '오픈매치',
     title: { ko: '일요 저녁 파스텔 랠리 매치', en: 'Sunday Evening Pastel Rally Match', zh: '周日晚间粉橙拉锯公开赛', es: 'Partido Rally Domingo Noche' },
-    branchId: 'yongsan', court: '코트 2(G)',
+    branchId: 'yongsan', court: '아웃도어 2',
     date: '2026-12-06', time: '19:00', duration: 90, levels: ['Silver', 'Gold+'],
     booked: false, players: ['김종민', 'Jay Paik', '윤동원'], maxPlayers: 4
   },
   {
     id: 'm3', type: '리그',
     title: { ko: 'K-Padel Arena League KP 시즌 1', en: 'K-Padel Arena League KP Season 1', zh: 'K-Padel Arena League KP 第1赛季', es: 'K-Padel Arena League KP Temporada 1' },
-    branchId: 'gimpo', court: '코트 1',
+    branchId: 'gimpo', court: '인도어 1',
     date: '2026-12-08', time: '18:30', duration: 90, levels: ['Silver', 'Gold+'],
     booked: false, players: ['임안규', '윤동원', '이중예'], maxPlayers: 4
   },
   {
     id: 'm4', type: '레슨',
     title: { ko: '반데하 & 글래스 수비 클리닉', en: 'Bandeja & Glass Defense Clinic', zh: 'Bandeja 高压与玻璃墙防守特训', es: 'Clínic de Bandeja y Defensa de Cristal' },
-    branchId: 'dongtan', court: '코트 1(R)',
+    branchId: 'dongtan', court: '아웃도어 1',
     date: '2026-12-09', time: '20:00', duration: 60, levels: ['Bronze', 'Silver'],
     booked: true, players: ['최나래', '도우석'], maxPlayers: 4
   }
 ];
 
 const DEFAULT_BOOKINGS = [
-  { id: 'b1', branchId: 'yongsan', court: '코트 1(H)', date: '2026-12-06', time: '10:00', type: '대관', owner: '김종민' },
-  { id: 'b2', branchId: 'yongsan', court: '코트 3', date: '2026-12-07', time: '20:00', type: '대관', owner: '김종민' }
+  { id: 'b1', branchId: 'yongsan', court: '아웃도어 1', date: '2026-12-06', time: '10:00', type: '대관', owner: '김종민' },
+  { id: 'b2', branchId: 'yongsan', court: '아웃도어 3', date: '2026-12-07', time: '20:00', type: '대관', owner: '김종민' }
 ];
 
 const DEFAULT_LEAGUES = [
@@ -1796,10 +1829,37 @@ document.addEventListener('visibilitychange', () => {
 setTimeout(syncFromCloud, 150);
 
 let branches = loadKey('kpa3_branches', DEFAULT_BRANCHES);
+/* one-time: a saved list made from the old three-branch default gets the full five clubs back.
+   A branch the admin edited is kept as it is; the marker keeps a later delete from coming back. */
+(function ensureFiveBranches() {
+  try {
+    if (loadKey('kpa3_branches_seed5', '') === '1') return;
+    const before = JSON.stringify(branches);
+    const legacy = {};
+    LEGACY_DEFAULT_BRANCHES.forEach(l => { legacy[l.id] = l; });
+    const byId = {};
+    branches.forEach(b => { byId[b.id] = b; });
+    const merged = DEFAULT_BRANCHES.map(seed => {
+      const cur = byId[seed.id];
+      if (!cur) return JSON.parse(JSON.stringify(seed));
+      const l = legacy[seed.id];
+      const untouched = l && cur.name === l.name && JSON.stringify(cur.courts) === JSON.stringify(l.courts);
+      return untouched ? JSON.parse(JSON.stringify(seed)) : cur;
+    });
+    branches.forEach(b => {
+      if (!DEFAULT_BRANCHES.some(s => s.id === b.id)) merged.push(b);
+    });
+    branches = merged;
+    if (JSON.stringify(branches) !== before) saveKey('kpa3_branches', branches);
+    saveKey('kpa3_branches_seed5', '1');
+  } catch (e) {}
+})();
 function getBranchPhoto(b) {
   if (!b) return '';
   if (b.photo) return b.photo;
-  return loadKey('kpa3_branch_photo_' + b.id, '');
+  const saved = loadKey('kpa3_branch_photo_' + b.id, null);
+  if (saved !== null) return saved; /* '' means an admin removed the photo */
+  return DEFAULT_BRANCH_PHOTOS[b.id] || '';
 }
 let matches = loadKey('kpa3_matches_i18n', DEFAULT_MATCHES);
 let bookings = loadKey('kpa3_bookings', DEFAULT_BOOKINGS);
@@ -5143,7 +5203,7 @@ window.adjustMatchDuration = (mid, delta) => {
   if (!isAdminMode) return;
   const m = matches.find(x => x.id === mid);
   if (!m) return;
-  m.duration = Math.max(30, Math.min(240, (m.duration || 90) + delta));
+  m.duration = Math.max(30, Math.min(600, (m.duration || 90) + delta));
   saveKey('kpa3_matches_i18n', matches);
   showToast(`${m.duration}${t('min')} ✓`);
   render(); openMatchDetail(mid);
@@ -5153,7 +5213,7 @@ window.adjustBookingDuration = (bid, delta) => {
   if (!isAdminMode) return;
   const bk = bookings.find(x => x.id === bid);
   if (!bk) return;
-  bk.duration = Math.max(30, Math.min(240, (bk.duration || 60) + delta));
+  bk.duration = Math.max(30, Math.min(600, (bk.duration || 60) + delta));
   saveKey('kpa3_bookings', bookings);
   showToast(`${bk.duration}${t('min')} ✓`);
   render(); openSlotModal(bk.branchId, bk.court, bk.time, true);
@@ -5265,6 +5325,22 @@ window.toggleAmenity = (bid, item) => {
 };
 
 let selectedBookingDur = 90;
+/* ---------- duration picks: 1h ~ 10h (600 min) ---------- */
+const DUR_PICKS = [60, 90, 120, 180, 240, 300, 360, 480, 600];
+function durHoursLabel(min) {
+  const h = min / 60;
+  const hs = Number.isInteger(h) ? String(h) : String(Math.round(h * 10) / 10);
+  return currentLang === 'ko' ? `${hs}시간` : `${hs}h`;
+}
+function durChipLabel(min) {
+  if (currentLang === 'ko') return `${durHoursLabel(min)} (${min}분)`;
+  return `${min}m`;
+}
+function durOptionsHtml(sel) {
+  const base = DUR_PICKS.indexOf(sel) >= 0 ? DUR_PICKS.slice() : DUR_PICKS.concat([sel]);
+  return base.sort((a, b) => a - b)
+    .map(d => `<option value="${d}" ${d === sel ? 'selected' : ''}>${d}${t('min')} (${durHoursLabel(d)})</option>`).join('');
+}
 window.setBookingDur = (dur) => {
   selectedBookingDur = dur;
   document.querySelectorAll('.bk-dur-chip').forEach(el => {
@@ -5308,9 +5384,7 @@ window.openSlotModal = (bid, court, hr, isBooked) => {
       <p class="muted">${selectedDate} ${hr} ~</p>
       <label class="field-label">${currentLang==='ko'?'이용 시간 선택':'Duration'}</label>
       <div class="pill-group" style="margin-bottom:14px;">
-        <button type="button" class="chip bk-dur-chip" data-dur="60" onclick="setBookingDur(60)">${currentLang==='ko'?'1시간 (60분)':'60m'}</button>
-        <button type="button" class="chip bk-dur-chip active" data-dur="90" onclick="setBookingDur(90)">${currentLang==='ko'?'1시간 반 (90분)':'90m'}</button>
-        <button type="button" class="chip bk-dur-chip" data-dur="120" onclick="setBookingDur(120)">${currentLang==='ko'?'2시간 (120분)':'120m'}</button>
+        ${DUR_PICKS.map(d => `<button type="button" class="chip bk-dur-chip ${d===90?'active':''}" data-dur="${d}" onclick="setBookingDur(${d})">${durChipLabel(d)}</button>`).join('')}
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;">
         <button class="btn btn-orange" onclick="bookSlot('${bid}','${court}','${hr}',selectedBookingDur)">${t('rental_title')}</button>
@@ -5572,9 +5646,7 @@ window.openCreateMatchModal = (defBranch, defCourt, defDate, defTime, defDur) =>
     </div>
     <label class="field-label">${currentLang==='ko'?'이용 시간':'Duration'}</label>
     <select class="input" id="cmDur">
-      <option value="60" ${durVal===60?'selected':''}>60${t('min')} (1h)</option>
-      <option value="90" ${durVal===90?'selected':''}>90${t('min')} (1.5h)</option>
-      <option value="120" ${durVal===120?'selected':''}>120${t('min')} (2h)</option>
+      ${durOptionsHtml(durVal)}
     </select>
     <div style="display:flex;gap:8px;margin-top:16px;">
       <button class="btn btn-outline" style="flex:1;" onclick="closeModal()">${t('cancel')}</button>
