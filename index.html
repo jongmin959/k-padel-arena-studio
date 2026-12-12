@@ -2578,8 +2578,13 @@ function renderSchedule() {
 }
 
 let historyChartMode = 'kp';
+let historyGameCount = 5;   // 기본 5게임, 화면에서 3·5·10·전체로 직접 선택
 window.setHistoryPlayer = (name) => { historyPlayer = name; render(); };
 window.setHistoryChartMode = (mode) => { historyChartMode = mode; render(); };
+window.setHistoryGameCount = (n) => {
+  historyGameCount = (n === 'all' || n === 'ALL') ? 'all' : (Number(n) || 5);
+  render();
+};
 
 function renderHistory() {
   const memberNames = members.map(m => m.name).filter(Boolean);
@@ -2620,25 +2625,23 @@ function renderHistory() {
     return null;
   };
 
-  let totalW = 0, totalL = 0, championships = 0;
+  let championships = 0;
   const timelineRaw = [];
 
   finishedMatches.forEach(m => {
     const res = getMatchOutcome(m);
-    if (res === '승') totalW++;
-    else if (res === '패') totalL++;
-    if (m.bracketState && m.bracketState.champion !== null && m.bracketState.champion !== undefined) {
-      const bs = m.bracketState;
-      const champTeam = (bs.teams && bs.teams[bs.champion]) || [];
-      if (champTeam.includes(historyPlayer)) championships++;
-    }
+    const bs = m.bracketState;
+    const isChamp = !!(bs && bs.champion !== null && bs.champion !== undefined && ((bs.teams && bs.teams[bs.champion]) || []).includes(historyPlayer));
+    if (isChamp) championships++;
     const deltaNum = res === '승' ? 0.03 : (res === '패' ? -0.02 : 0);
     timelineRaw.push({
       date: m.date,
       time: m.time || '00:00',
       label: trTitle(m),
       result: res || '완료',
-      deltaNum
+      deltaNum,
+      champ: isChamp,
+      matchId: m.id
     });
   });
 
@@ -2647,43 +2650,71 @@ function renderHistory() {
       const existsSameDate = timelineRaw.some(ev => ev.date === l.date && ev.result === l.result);
       if (!existsSameDate) {
         const dNum = parseFloat(String(l.delta || '0').replace('+', '')) || 0;
-        if (l.result === '승') totalW++;
-        else if (l.result === '패') totalL++;
         timelineRaw.push({
           date: l.date,
           time: '00:00',
           label: l.match || (l.opponent ? 'vs ' + l.opponent : '매치'),
           result: l.result || (dNum >= 0 ? '승' : '패'),
-          deltaNum: dNum
+          deltaNum: dNum,
+          champ: false,
+          matchId: null
         });
       }
     });
   }
 
-  if (totalW === 0 && totalL === 0) {
+  timelineRaw.sort((a, b) => (a.date + ' ' + a.time).localeCompare(b.date + ' ' + b.time));
+
+  // 최근 N게임 범위 선택 (3·5·10·전체) — 요약·추이·목록을 모두 이 범위로 맞춘다
+  const rangeChips = [
+    { v: 3, ko: '최근 3게임', en: 'Last 3', zh: '最近 3 场', es: 'Últimos 3' },
+    { v: 5, ko: '최근 5게임', en: 'Last 5', zh: '最近 5 场', es: 'Últimos 5' },
+    { v: 10, ko: '최근 10게임', en: 'Last 10', zh: '最近 10 场', es: 'Últimos 10' },
+    { v: 'all', ko: '전체', en: 'All', zh: '全部', es: 'Todos' }
+  ];
+  const allGames = timelineRaw.length;
+  const allW = timelineRaw.filter(ev => ev.result === '승').length;
+  const allL = timelineRaw.filter(ev => ev.result === '패').length;
+  const allGraded = allW + allL;
+  const allWinRate = allGraded > 0 ? Math.round((allW / allGraded) * 100) : 0;
+  const requestedCount = historyGameCount === 'all' ? allGames : (Number(historyGameCount) || 5);
+  const scopeCount = Math.min(requestedCount, allGames);
+  const scopedRaw = scopeCount > 0 ? timelineRaw.slice(allGames - scopeCount) : [];
+  const scopedFinished = scopeCount > 0 ? finishedMatches.slice(Math.max(0, finishedMatches.length - scopeCount)) : [];
+  const scopeLabel = historyGameCount === 'all'
+    ? tl(`전체 ${scopeCount}경기`, `All ${scopeCount}`, `全部 ${scopeCount} 场`, `Todos ${scopeCount}`)
+    : tl(`최근 ${scopeCount}게임`, `Last ${scopeCount}`, `最近 ${scopeCount} 场`, `Últimos ${scopeCount}`);
+  const scopeWinRateLabel = historyGameCount === 'all'
+    ? tl('전체 승률', 'Win rate (all)', '全部胜率', '% Victorias (todos)')
+    : tl(`최근 ${scopeCount}게임 승률`, `Last ${scopeCount} win rate`, `最近 ${scopeCount} 场胜率`, `% Victorias (últimos ${scopeCount})`);
+
+  let totalW = 0, totalL = 0;
+  scopedRaw.forEach(ev => { if (ev.result === '승') totalW++; else if (ev.result === '패') totalL++; });
+  const scopedChamps = scopedRaw.filter(ev => ev.champ).length;
+
+  if (allGraded === 0) {
     ['Gold', 'Silver', 'Bronze'].forEach(div => {
       const row = (standings[div] || []).find(r => r.team === historyPlayer);
       if (row) { totalW += (row.w || 0); totalL += (row.l || 0); }
     });
   }
 
-  timelineRaw.sort((a, b) => (a.date + ' ' + a.time).localeCompare(b.date + ' ' + b.time));
-
   let curStreak = 0;
-  for (let i = timelineRaw.length - 1; i >= 0; i--) {
-    if (timelineRaw[i].result === '승') curStreak++;
-    else if (timelineRaw[i].result === '패') break;
+  for (let i = scopedRaw.length - 1; i >= 0; i--) {
+    if (scopedRaw[i].result === '승') curStreak++;
+    else if (scopedRaw[i].result === '패') break;
   }
+  const streakOpen = curStreak > 0 && curStreak === scopedRaw.length && scopedRaw.length < allGames;
 
   const totalGames = totalW + totalL;
   const winRate = totalGames > 0 ? Math.round((totalW / totalGames) * 100) : 0;
 
-  // Build chronological KP progression ending at current kpVal
+  // Build chronological KP progression for the selected range, ending at current kpVal
   const curKpNum = Number(kpVal);
   const timelinePoints = [];
   let runningKp = curKpNum;
-  for (let i = timelineRaw.length - 1; i >= 0; i--) {
-    const item = timelineRaw[i];
+  for (let i = scopedRaw.length - 1; i >= 0; i--) {
+    const item = scopedRaw[i];
     timelinePoints.unshift({
       ...item,
       kpAfter: Number(runningKp.toFixed(2)),
@@ -2804,6 +2835,9 @@ function renderHistory() {
           ${playerNames.map(n => `<option value="${n}" ${n===historyPlayer?'selected':''}>${memberSet.has(n) ? n : `${n} (${tl('비회원','Guest','非会员','Invitado')})`}</option>`).join('')}
         </select>
       </div>
+      <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0 0 10px;padding-top:9px;border-top:1px solid var(--border);">
+        ${rangeChips.map(c => `<button class="chip ${String(historyGameCount)===String(c.v)?'active':''}" style="padding:4px 10px;font-size:11px;" onclick="setHistoryGameCount('${c.v}')">${tl(c.ko, c.en, c.zh, c.es)}</button>`).join('')}
+      </div>
       <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center;">
         <div style="background:var(--surface-2);padding:8px 3px;border-radius:10px;">
           <div class="muted hs-lbl" style="font-size:10.5px;">${t('rec_games')}</div>
@@ -2819,14 +2853,17 @@ function renderHistory() {
         </div>
         <div style="background:var(--surface-2);padding:8px 3px;border-radius:10px;">
           <div class="muted hs-lbl" style="font-size:10.5px;">${tl('연승','Streak','连胜','Racha')}</div>
-          <div class="mono" style="font-size:15px;font-weight:800;color:var(--orange);">${curStreak}</div>
+          <div class="mono" style="font-size:15px;font-weight:800;color:var(--orange);">${curStreak}${streakOpen ? '+' : ''}</div>
         </div>
         <div style="background:var(--surface-2);padding:8px 3px;border-radius:10px;">
           <div class="muted hs-lbl" style="font-size:10.5px;">${tl('우승','Titles','冠军','Títulos')}</div>
-          <div class="mono" style="font-size:15px;font-weight:800;color:#FACC15;">${championships}</div>
+          <div class="mono" style="font-size:15px;font-weight:800;color:#FACC15;">${scopedChamps}</div>
         </div>
       </div>
-      <div class="muted" style="font-size:11px;margin-top:8px;text-align:right;">${tl('누적 승률','Win Rate','总胜率','% Victorias')} <strong class="mono" style="color:var(--orange);">${winRate}%</strong></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:11px;flex-wrap:wrap;">
+        <span class="muted">${scopeWinRateLabel} <strong class="mono" style="color:var(--orange);">${winRate}%</strong></span>
+        ${historyGameCount === 'all' ? '' : `<span class="muted">${tl('전체 누적','Career','生涯累计','Total')} <strong class="mono" style="color:var(--text);">${tl(`${allGraded}경기 · ${allW}승 ${allL}패 · 승률 ${allWinRate}%`, `${allGraded} matches · ${allW}W ${allL}L · ${allWinRate}%`, `${allGraded} 场 · ${allW}胜 ${allL}负 · ${allWinRate}%`, `${allGraded} partidos · ${allW}V ${allL}D · ${allWinRate}%`)}</strong></span>`}
+      </div>
     </div>
 
     <div class="card span2" style="margin-top:12px;">
@@ -2839,7 +2876,7 @@ function renderHistory() {
       </div>
       <div style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--border);padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;margin-bottom:8px;">
         <span class="mono" style="color:#4ADE80;">${startKp.toFixed(2)} → ${curKpNum.toFixed(2)}</span>
-        <span class="muted">· ${tl(`${timelinePoints.length}경기 기준`, `Based on ${timelinePoints.length} matches`, `基于 ${timelinePoints.length} 场`, `${timelinePoints.length} partidos`)}</span>
+        <span class="muted">· ${scopeLabel}</span>
       </div>
       <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:8px 6px 4px;">
         ${buildTrendSvg()}
@@ -2857,7 +2894,7 @@ function renderHistory() {
               </tr>
             </thead>
             <tbody>
-              ${[...timelinePoints].reverse().slice(0, 10).map(pt => `
+              ${[...timelinePoints].reverse().map(pt => `
                 <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
                   <td class="mono muted" style="padding:7px 4px;white-space:nowrap;">${pt.date.slice(5)}</td>
                   <td style="padding:7px 4px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${pt.label}</td>
@@ -2874,8 +2911,11 @@ function renderHistory() {
       ` : ''}
     </div>
 
-    <div class="hist-sec" style="margin:14px 0 8px;font-size:13.5px;font-weight:800;color:var(--orange);">🏆 ${tl('완료된 경기 결과','Completed Matches','已完成比赛','Partidos Finalizados')} (${finishedMatches.length})</div>
-    ${finishedMatches.length ? finishedMatches.map(renderHistCard).join('') : `<div class="card muted" style="text-align:center;padding:18px;">${tl('아직 완료된 경기 기록이 없습니다.','No completed matches yet.','暂无已完成比赛记录。','Aún no hay partidos finalizados.')}</div>`}
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 0 8px;flex-wrap:wrap;">
+      <div class="hist-sec" style="margin:0;font-size:13.5px;font-weight:800;color:var(--orange);">🏆 ${tl('완료된 경기 결과','Completed Matches','已完成比赛','Partidos Finalizados')} (${scopedFinished.length})</div>
+      ${scopedFinished.length < finishedMatches.length ? `<button style="background:none;border:none;padding:0;font-size:11px;color:var(--text-muted);text-decoration:underline;cursor:pointer;" onclick="setHistoryGameCount('all')">${tl(`전체 ${finishedMatches.length}경기 보기`, `See all ${finishedMatches.length} matches`, `查看全部 ${finishedMatches.length} 场`, `Ver los ${finishedMatches.length}`)}</button>` : ''}
+    </div>
+    ${scopedFinished.length ? scopedFinished.map(renderHistCard).join('') : `<div class="card muted" style="text-align:center;padding:18px;">${tl('아직 완료된 경기 기록이 없습니다.','No completed matches yet.','暂无已完成比赛记录。','Aún no hay partidos finalizados.')}</div>`}
 
     <div class="hist-sec" style="margin:14px 0 8px;font-size:13.5px;font-weight:800;color:var(--text-muted);">📅 ${tl('진행 중 · 예정 경기','Live & Upcoming Matches','进行中 · 即将开始','En Curso y Próximos')} (${upcomingMatches.length})</div>
     ${upcomingMatches.length ? upcomingMatches.map(renderHistCard).join('') : `<div class="card muted" style="text-align:center;padding:18px;">${tl('예정된 경기가 없습니다.','No upcoming matches.','暂无待进行比赛。','No hay partidos próximos.')}</div>`}
