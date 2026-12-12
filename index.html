@@ -1102,12 +1102,85 @@
     .pt-intro, .pt-intro.hiding { transition: none; }
   }
 
+
+  /* ===== intro finale emblem: smash(2.40s) → ball to camera → emblem pops top-centre ===== */
+  .pt-intro-emblem {
+    position: absolute; left: 0; right: 0;
+    top: calc(7.5% + env(safe-area-inset-top));
+    z-index: 5; display: flex; justify-content: center; align-items: center;
+    pointer-events: none; opacity: 0;
+  }
+  .pt-intro-emblem.show { opacity: 1; }
+  .pt-intro-emblem .em-box {
+    position: relative; width: clamp(108px, 29vw, 140px); aspect-ratio: 1 / 1;
+    display: grid; place-items: center;
+    transform: scale(0.72); opacity: 0;
+  }
+  .pt-intro-emblem.show .em-box { animation: ptEmblemPop 0.56s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+  .pt-intro-emblem .em-glow {
+    position: absolute; inset: -36%; border-radius: 50%; opacity: 0;
+    background: radial-gradient(circle at 50% 50%, rgba(255, 178, 110, 0.45) 0%, rgba(255, 140, 66, 0.20) 44%, rgba(255, 140, 66, 0) 72%);
+    animation: ptEmblemGlow 1.15s ease-out 0.06s both;
+  }
+  .pt-intro-emblem .em-ring {
+    position: absolute; inset: 0; border-radius: 50%; opacity: 0;
+    border: 2px solid rgba(255, 200, 148, 0.85);
+    box-shadow: 0 0 24px rgba(255, 140, 66, 0.55), inset 0 0 20px rgba(255, 140, 66, 0.35);
+    animation: ptEmblemRing 0.78s cubic-bezier(0.15, 0.85, 0.3, 1) 0.04s both;
+  }
+  .pt-intro-emblem .em-img {
+    position: relative; width: 100%; height: 100%; display: block; border-radius: 50%;
+    filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.82)) drop-shadow(0 0 24px rgba(255, 140, 66, 0.42));
+  }
+  .pt-intro.emblem-hit::after {
+    content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none;
+    background: radial-gradient(circle at 50% 20%, rgba(255, 216, 172, 0.38), rgba(255, 140, 66, 0) 56%);
+    animation: ptEmblemFlash 0.44s ease-out both;
+  }
+  @keyframes ptEmblemPop {
+    0%   { opacity: 0; transform: scale(0.70) translateY(16px); }
+    42%  { opacity: 1; transform: scale(1.12) translateY(0); }
+    70%  { transform: scale(0.97); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes ptEmblemGlow {
+    0%   { opacity: 0; transform: scale(0.55); }
+    36%  { opacity: 1; transform: scale(1); }
+    100% { opacity: 0.66; transform: scale(1.06); }
+  }
+  @keyframes ptEmblemRing {
+    0%   { opacity: 0.9; transform: scale(0.62); }
+    100% { opacity: 0; transform: scale(1.95); }
+  }
+  @keyframes ptEmblemFlash {
+    0% { opacity: 0; } 20% { opacity: 0.38; } 100% { opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pt-intro-emblem.show .em-box,
+    .pt-intro-emblem .em-glow,
+    .pt-intro-emblem .em-ring,
+    .pt-intro.emblem-hit::after { animation-duration: 0.01s; }
+  }
+
+  /* ===== A-plan: emblem at the top of the left rail ===== */
+  .rail-emblem {
+    width: 34px; height: 34px; border-radius: 50%; display: block; flex: 0 0 auto;
+    box-shadow: 0 0 0 1px rgba(255, 154, 82, 0.30), 0 8px 16px -8px rgba(0, 0, 0, 0.95);
+    filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 9px rgba(255, 140, 66, 0.22));
+  }
+  @media (min-width: 840px) {
+    .rail-brand { flex-wrap: wrap; row-gap: 4px; }
+    .rail-emblem { width: 30px; height: 30px; }
+    .rail-brand-text { flex: 1 1 auto; overflow: hidden; }
+    .rail-brand-name, .rail-brand-sub { overflow: hidden; text-overflow: ellipsis; }
+  }
 </style>
 </head>
 <body>
 <div class="studio">
   <aside class="rail" aria-label="K-Padel Arena Studio">
     <div class="rail-brand">
+      <img class="rail-emblem" src="k-padel-emblem-192.png" alt="">
       <button type="button" class="rail-mark" id="railMark" onclick="onRailMarkClick()" title="계정" aria-label="계정">
         <span class="rail-mark-name" id="railMarkName">KP</span>
       </button>
@@ -6413,6 +6486,13 @@ function ptMountIntro() {
   el.innerHTML = `
     <video id="ptIntroVideo" src="intro.m4a" poster="intro-poster.jpg" playsinline preload="auto"></video>
     <div class="pt-intro-scrim"></div>
+    <div class="pt-intro-emblem" id="ptIntroEmblem" aria-hidden="true">
+      <div class="em-box">
+        <div class="em-glow"></div>
+        <div class="em-ring"></div>
+        <img class="em-img" src="k-padel-emblem-384.png" alt="K-Padel Arena">
+      </div>
+    </div>
     <button class="pt-intro-sound" type="button" id="ptIntroSound" hidden aria-label="사운드 켜기">
       <svg class="pt-ic-muted" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m23 9-6 6"/><path d="m17 9 6 6"/></svg>
       <svg class="pt-ic-sound" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
@@ -6436,10 +6516,30 @@ function ptMountIntro() {
   const skip = el.querySelector('#ptIntroSkip');
   let finished = false;
   let timer = null;
+  /* ---- finale emblem: smash(≈2.40s) → ball flies to camera → emblem pops at EMBLEM_AT ---- */
+  const EMBLEM_AT = 4.45;             /* s into the 5.00s launch film */
+  const emEl = el.querySelector('#ptIntroEmblem');
+  const t0 = performance.now();
+  let videoFailed = false, emblemShown = false, emRaf = 0;
+  const showEmblem = () => {
+    if (emblemShown || !emEl) return;
+    emblemShown = true;
+    emEl.classList.add('show');
+    el.classList.add('emblem-hit');
+    setTimeout(() => el.classList.remove('emblem-hit'), 520);
+  };
+  const introTime = () => (videoFailed ? (performance.now() - t0) / 1000 : (v.currentTime || 0));
+  const emTick = () => {
+    if (finished) return;
+    if (introTime() >= EMBLEM_AT) { showEmblem(); return; }
+    emRaf = requestAnimationFrame(emTick);
+  };
+  emRaf = requestAnimationFrame(emTick);
   const finish = () => {
     if (finished) return;
     finished = true;
     if (timer) clearTimeout(timer);
+    if (emRaf) cancelAnimationFrame(emRaf);
     el.classList.add('hiding');
     try { document.documentElement.style.overflow = ''; } catch (e) {}
     setTimeout(() => {
@@ -6448,8 +6548,12 @@ function ptMountIntro() {
     }, 680);
   };
   try { document.documentElement.style.overflow = 'hidden'; } catch (e) {}
-  v.addEventListener('ended', finish);
+  v.addEventListener('ended', () => {
+    if (emblemShown) setTimeout(finish, 1200);   /* hold the settled emblem */
+    else finish();
+  });
   const introFallback = () => {
+    videoFailed = true;
     el.classList.add('video-failed');
     try { v.pause(); } catch (err) {}
     const loop = document.createElement('img');
@@ -6460,7 +6564,7 @@ function ptMountIntro() {
     const sb = el.querySelector('#ptIntroSound');
     if (sb) sb.hidden = true;
     if (timer) clearTimeout(timer);
-    timer = setTimeout(finish, 5200);   /* silent loop, then the app */
+    timer = setTimeout(finish, 6400);   /* silent loop + emblem hold, then the app */
   };
   v.addEventListener('error', introFallback);
   if (v.error) introFallback();
@@ -6510,7 +6614,7 @@ function ptMountIntro() {
     playMuted();
   }
   /* safety net: if autoplay is blocked or the file stalls, open the app after 6s */
-  timer = setTimeout(finish, 6000);
+  timer = setTimeout(finish, 7200);
 }
 
 try {
