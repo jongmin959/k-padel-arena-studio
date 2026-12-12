@@ -11,7 +11,7 @@
 - `index.html` — 앱 전체(HTML/CSS/JS 한 파일). 미니앱 `K-Padel Arena Studio (시안)`과 같은 소스입니다.
 - `intro.m4a` · `intro-loop.webp` · `intro-poster.jpg` — 5초 인트로 영상/사운드
 - `highlight.m4a` · `clip-loop.webp` · `clip-poster.jpg` — 피드 안 랠리 클립
-- `intro.mp4` · `highlight.mp4` — 영상 마스터(앱에서는 사용하지 않음, 보관용)
+- `highlight.mp4` — 클립 영상 마스터(앱에서는 사용하지 않음, 보관용). 인트로는 `intro.m4a`(영상+사운드)만 씁니다.
 
 ## 저장 방식
 
