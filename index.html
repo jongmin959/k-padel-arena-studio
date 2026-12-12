@@ -1161,26 +1161,12 @@
     .pt-intro-emblem .em-ring,
     .pt-intro.emblem-hit::after { animation-duration: 0.01s; }
   }
-
-  /* ===== A-plan: emblem at the top of the left rail ===== */
-  .rail-emblem {
-    width: 34px; height: 34px; border-radius: 50%; display: block; flex: 0 0 auto;
-    box-shadow: 0 0 0 1px rgba(255, 154, 82, 0.30), 0 8px 16px -8px rgba(0, 0, 0, 0.95);
-    filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 9px rgba(255, 140, 66, 0.22));
-  }
-  @media (min-width: 840px) {
-    .rail-brand { flex-wrap: wrap; row-gap: 4px; }
-    .rail-emblem { width: 30px; height: 30px; }
-    .rail-brand-text { flex: 1 1 auto; overflow: hidden; }
-    .rail-brand-name, .rail-brand-sub { overflow: hidden; text-overflow: ellipsis; }
-  }
 </style>
 </head>
 <body>
 <div class="studio">
   <aside class="rail" aria-label="K-Padel Arena Studio">
     <div class="rail-brand">
-      <img class="rail-emblem" src="k-padel-emblem-192.png" alt="">
       <button type="button" class="rail-mark" id="railMark" onclick="onRailMarkClick()" title="계정" aria-label="계정">
         <span class="rail-mark-name" id="railMarkName">KP</span>
       </button>
