@@ -1736,6 +1736,7 @@ let cloudVersion = 0;
 let cloudPatchQueue = {};
 let cloudFlushTimer = null;
 let cloudSyncInFlight = false;
+let cloudPrimed = false;   /* true once the first successful GET applied the shared state */
 /* the shared backend only exists where the page is served with one; the first
    404 means this copy has none, so stop asking instead of erroring every 5s */
 const CLOUD_SYNC_ENABLED = true;   /* Supabase-backed /api/state lives beside this page */
@@ -1760,7 +1761,7 @@ function flushCloudPatch() {
 
 function saveKey(k, val) {
   localStorage.setItem(k, JSON.stringify(val));
-  if (k.startsWith('kpa3_')) {
+  if (cloudPrimed && k.startsWith('kpa3_')) {
     cloudPatchQueue[k] = val;
     clearTimeout(cloudFlushTimer);
     cloudFlushTimer = setTimeout(flushCloudPatch, 200);
@@ -1794,7 +1795,7 @@ async function syncFromCloud() {
   if (cloudSyncInFlight || Object.keys(cloudPatchQueue).length) return;
   cloudSyncInFlight = true;
   try {
-    const r = await fetch('/api/state?t=' + Date.now() + '&v=' + (cloudVersion || 0), { cache: 'no-store' });
+    const r = await fetch('/api/state?t=' + Date.now() + '&v=' + (cloudPrimed ? cloudVersion : -1), { cache: 'no-store' });
     if (r.status === 404) { cloudReachable = false; return; }
     const res = await r.json();
     if (res && res.ok) {
@@ -1818,9 +1819,10 @@ async function syncFromCloud() {
               kpa3_notifs_i18n: notifs
             }
           })
-        }).then(x => x.json()).then(s => { if (s && s.version) cloudVersion = s.version; });
-      } else if (res.version > cloudVersion) {
+        }).then(x => x.json()).then(s => { if (s && s.version) cloudVersion = s.version; cloudPrimed = true; });
+      } else if (!cloudPrimed || res.version > cloudVersion) {
         cloudVersion = res.version;
+        cloudPrimed = true;
         applyCloudData(res.data);
       }
     }
