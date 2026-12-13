@@ -6785,7 +6785,7 @@ document.getElementById('btnNotif').addEventListener('click', () => {
   openModal(`
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
       <h3 style="margin:0;">${t('notif_title')}</h3>
-      <span class="tag ${isAdminMode ? 'tag-league' : 'tag-open'}">${isAdminMode ? '관리자 알림' : '내 알림'}</span>
+      <span class="tag ${isAdminMode ? 'tag-league' : 'tag-open'}">${isAdminMode ? tl('관리자 알림','Admin notifications','管理员通知','Avisos de administrador') : tl('내 알림','My notifications','我的通知','Mis avisos')}</span>
     </div>
     ${visible.length ? visible.map(n => `
       <div class="card" style="margin-bottom:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;" onclick="handleNotifClick('${n.id}')">
@@ -6798,7 +6798,7 @@ document.getElementById('btnNotif').addEventListener('click', () => {
         </div>
         <span style="color:var(--orange);font-weight:800;font-size:16px;flex-shrink:0;">›</span>
       </div>
-    `).join('') : `<div class="card muted" style="text-align:center;padding:22px;">새로운 알림이 없습니다.</div>`}
+    `).join('') : `<div class="card muted" style="text-align:center;padding:22px;">${tl('새로운 알림이 없습니다.','No new notifications.','暂无通知。','No hay avisos nuevos.')}</div>`}
     <button class="btn btn-orange" style="width:100%;margin-top:4px;" onclick="closeModal()">${t('close')}</button>
   `);
 });
