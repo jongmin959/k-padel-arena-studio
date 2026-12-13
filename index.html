@@ -5681,6 +5681,43 @@ window.savePlayerProfile = (playerName) => {
   closeModal(); showToast('✓'); render();
 };
 
+/* 매치 TYPE → 기본 TITLE 자동 연동 (직접 고친 제목은 덮어쓰지 않음) */
+const MATCH_TITLE_DEFAULTS = {
+  '오픈매치': 'K-Padel Arena Open Match',
+  '리그': 'K-Padel-League Match',
+  '레슨': 'K-Padel Arena Lesson',
+  '대관': 'K-Padel Arena Court Rental',
+  '아메리카노': 'K-Padel Arena Americano',
+  '멕시카노': 'K-Padel Arena Mexicano',
+  '아메리카노 팀전': 'K-Padel Arena Americano Team',
+  '멕시카노 팀전': 'K-Padel Arena Mexicano Team',
+  '토너먼트': 'K-Padel Arena Tournament',
+  '라운드 로빈': 'K-Padel Arena Tournament',
+  '토너먼트 (직접 설정)': 'K-Padel Arena Tournament',
+  '토너먼트 32강': 'K-Padel Arena Tournament 32',
+  '토너먼트 16강': 'K-Padel Arena Tournament 16',
+  '토너먼트 8강': 'K-Padel Arena Tournament 8'
+};
+function defaultMatchTitle(tp) {
+  const key = String(tp || '오픈매치');
+  if (MATCH_TITLE_DEFAULTS[key]) return MATCH_TITLE_DEFAULTS[key];
+  const rr = key.match(/^(?:라운드 로빈|토너먼트)\s+(\d+)강/);
+  if (rr) return `K-Padel Arena Tournament ${rr[1]}`;
+  if (key.startsWith('라운드 로빈') || key.startsWith('토너먼트')) return 'K-Padel Arena Tournament';
+  return 'K-Padel Arena Open Match';
+}
+function isAutoMatchTitle(v) {
+  const s = String(v == null ? '' : v).trim();
+  if (!s) return true;
+  if (s === 'K-Padel-League Match') return true;
+  return /^K-Padel Arena (Open Match|Lesson|Court Rental|Americano( Team)?|Mexicano( Team)?|Tournament( \d+)?)$/.test(s);
+}
+function syncMatchTitleToType(tp) {
+  const inp = document.getElementById('cmTitle');
+  if (!inp || !isAutoMatchTitle(inp.value)) return;
+  inp.value = defaultMatchTitle(tp);
+}
+
 window.onMatchTypeChange = () => {
   const tp = document.getElementById('cmType')?.value || '';
   const rrWrap = document.getElementById('cmRrWrap');
@@ -5697,6 +5734,7 @@ window.onMatchTypeChange = () => {
     if (tp.includes('아메리카노') || tp.includes('멕시카노')) maxInp.value = 8;
     else maxInp.value = 4;
   }
+  syncMatchTitleToType(tp);
 };
 
 window.onRrTeamsChange = () => {
@@ -5704,6 +5742,8 @@ window.onRrTeamsChange = () => {
   const maxInp = document.getElementById('cmMaxPlayers');
   const v = Math.max(2, Number(rrInp?.value || 16));
   if (maxInp) maxInp.value = v * 2;
+  const tp = document.getElementById('cmType')?.value || '';
+  if (tp.startsWith('라운드 로빈') || tp.startsWith('토너먼트')) syncMatchTitleToType(`토너먼트 ${v}강`);
 };
 
 window.openCreateMatchModal = (defBranch, defCourt, defDate, defTime, defDur) => {
@@ -5758,7 +5798,7 @@ window.openCreateMatchModal = (defBranch, defCourt, defDate, defTime, defDur) =>
       ${b.courts.map(c => `<option value="${c}" ${c===defCourt?'selected':''}>${cName(c)}</option>`).join('')}
     </select>
     <label class="field-label">Title</label>
-    <input class="input" id="cmTitle" value="K-Padel Arena Open Match">
+    <input class="input" id="cmTitle" value="${defaultMatchTitle('오픈매치')}">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
       <div><label class="field-label">Date</label><input class="input" type="date" id="cmDate" value="${defDate || selectedDate}"></div>
       <div><label class="field-label">Time</label><input class="input" type="time" id="cmTime" value="${defTime || '19:00'}"></div>
@@ -5789,9 +5829,11 @@ window.submitCreateMatch = () => {
   const maxPlayers = Math.max(2, Number(document.getElementById('cmMaxPlayers')?.value || 4));
   const levelVal = document.getElementById('cmLevel')?.value || '상관없음';
   const duration = Number(document.getElementById('cmDur').value) || 90;
+  const titleInput = document.getElementById('cmTitle');
+  const title = (titleInput && titleInput.value.trim()) || defaultMatchTitle(matchType);
   matches.unshift({
     id: 'm'+Date.now(), type: matchType,
-    title: document.getElementById('cmTitle').value || 'Open Match',
+    title,
     branchId,
     court: document.getElementById('cmCourt').value,
     date: document.getElementById('cmDate').value,
