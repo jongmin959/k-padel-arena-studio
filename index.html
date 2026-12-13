@@ -1738,7 +1738,7 @@ let cloudFlushTimer = null;
 let cloudSyncInFlight = false;
 /* the shared backend only exists where the page is served with one; the first
    404 means this copy has none, so stop asking instead of erroring every 5s */
-const CLOUD_SYNC_ENABLED = false;   /* turn on only beside an api/state backend */
+const CLOUD_SYNC_ENABLED = true;   /* Supabase-backed /api/state lives beside this page */
 let cloudReachable = CLOUD_SYNC_ENABLED;
 
 function flushCloudPatch() {
@@ -1794,7 +1794,7 @@ async function syncFromCloud() {
   if (cloudSyncInFlight || Object.keys(cloudPatchQueue).length) return;
   cloudSyncInFlight = true;
   try {
-    const r = await fetch('/api/state?t=' + Date.now(), { cache: 'no-store' });
+    const r = await fetch('/api/state?t=' + Date.now() + '&v=' + (cloudVersion || 0), { cache: 'no-store' });
     if (r.status === 404) { cloudReachable = false; return; }
     const res = await r.json();
     if (res && res.ok) {

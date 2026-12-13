@@ -15,11 +15,17 @@
 
 ## 저장 방식
 
-이 배포본은 **정적(static) 사이트**입니다. 데이터는 각 브라우저의 `localStorage`(`kpa3_*`)에 저장되고,
-서버 공용 DB(`/api/state`)는 연결되어 있지 않습니다(`CLOUD_SYNC_ENABLED = false`).
-원본 v3 웹은 Vercel Blob 공용 DB로 기기 간 실시간 공유를 하지만, 현재 Blob Advanced Operations
-사용량이 무료 한도를 넘어(3.7K / 2K) 저장이 되지 않는 상태라 이 시안에는 붙이지 않았습니다.
-필요해지면 `api/state.js`를 추가하고 `CLOUD_SYNC_ENABLED`를 `true`로 바꾸면 됩니다.
+이 배포본은 이제 **Supabase 실시간 공용 DB**를 씁니다. `api/state.js`가 `public.kpa_app_state`
+테이블의 `id = 'studio'` 행 하나에 `kpa3_*` 상태를 통째로 저장하고, 페이지는 5초마다 같은 행을 동기화합니다.
+원본 v3 웹은 같은 테이블의 `id = 'v3'` 행을 쓰므로 **두 앱의 데이터는 서로 섞이지 않습니다**.
+(이전에는 정적 사이트여서 `CLOUD_SYNC_ENABLED = false`였고, Vercel Blob 사용량 초과로 공용 저장이 막혀 있었습니다.)
+
+## 환경변수 (Vercel)
+
+- `SUPABASE_URL` = `https://beagzmohknwuydvknrbb.supabase.co`
+- `SUPABASE_PUBLISHABLE_KEY` = Supabase publishable key (`sb_publishable_…`, 공개 가능한 키)
+  - `kpa_app_state` 테이블은 RLS 정책으로 이 키의 조회·병합 저장만 허용합니다.
+  - 나중에 secret/service_role 키를 Vercel에 넣으면 `api/state.js`가 그 키를 우선 사용합니다.
 
 ## 로그인
 
