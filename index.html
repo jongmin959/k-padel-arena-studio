@@ -576,6 +576,9 @@
   .tag-booked { background: var(--orange-soft); color: var(--peach); border-color: rgba(255, 179, 123, 0.38); }
   .tag-pending { background: var(--danger-soft); color: #FDA4AF; border-color: rgba(255, 123, 123, 0.32); }
   .tag-neutral { background: rgba(255, 255, 255, 0.06); color: #B0ACA3; border-color: rgba(255, 255, 255, 0.10); }
+  .tag-cancelled { background: rgba(239, 68, 68, 0.16); color: #F87171; border-color: rgba(239, 68, 68, 0.45); }
+  .match-card.is-cancelled { border-color: rgba(239, 68, 68, 0.34); background: linear-gradient(158deg, rgba(239, 68, 68, 0.07) 0%, rgba(255, 255, 255, 0.02) 60%, rgba(255, 255, 255, 0.03) 100%); }
+  .match-card.is-cancelled::before { background: linear-gradient(180deg, #EF4444, rgba(239, 68, 68, 0.6)); }
 
   .match-body { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
   .match-title { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; margin: 4px 0 2px; word-break: keep-all; }
@@ -659,6 +662,7 @@
   .slot-btn.match { background: var(--orange-soft); color: var(--orange); border-color: rgba(255, 179, 123, 0.45); }
   .slot-btn.league { background: rgba(192, 132, 252, 0.14); color: #C084FC; border-color: rgba(192, 132, 252, 0.42); }
   .slot-btn.lesson { background: var(--slate-blue-soft); color: var(--slate-blue); border-color: rgba(56, 189, 248, 0.42); }
+  .slot-btn.recruit { background: rgba(74, 222, 128, 0.10); color: #86EFAC; border: 1px dashed rgba(74, 222, 128, 0.50); }
   .slot-btn.booked {
     background: linear-gradient(135deg, #FF9A52 0%, #FFB37B 100%);
     color: var(--orange-ink); border-color: transparent; font-weight: 800;
@@ -2195,11 +2199,151 @@ function isExpiredForMember(m) {
   return diffDays >= 2;
 }
 
+/* ============================================================
+   선착순 정원 마감 · 구장 우선 배정
+   · 정원이 아직 안 찬 매치(모집 중 · 대관 미완료)는 구장을 확정하지 못한
+     상태다. 같은 지점·코트·겹치는 시간대에 다른 팀도 매치를 열어 경쟁할 수 있다.
+   · 먼저 정원을 채운 매치(모집 마감 · 대관 완료)나 확정된 코트 대관이 구장을
+     최종 확보하고, 같은 시간대의 미달 매치는 '정원 미달 · 타 팀 선확정 취소'로
+     자동 취소되어 개설자·참가자 전원과 관리자에게 알림이 간다.
+   ============================================================ */
+function startMinOf(hhmm) {
+  try { return toMinutes(String(hhmm || '00:00')); } catch (e) { return 0; }
+}
+function timeRangesOverlap(startA, durA, startB, durB) {
+  const a1 = startMinOf(startA), a2 = a1 + (Number(durA) || 60);
+  const b1 = startMinOf(startB), b2 = b1 + (Number(durB) || 60);
+  return a1 < b2 && b1 < a2;
+}
+function isMatchCancelled(m) { return !!(m && m.status === 'cancelled'); }
+function isMatchFull(m) { return !!(m && (m.players || []).length >= (Number(m.maxPlayers) || 4)); }
+/* 구장을 확보한 매치 = 정원을 다 채운 매치(모집 마감 = 대관 완료) */
+function isMatchCourtSecured(m) { return !!(m && !isMatchCancelled(m) && isMatchFull(m)); }
+function findCompetingMatches(bid, court, date, start, dur, opts) {
+  const o = opts || {};
+  return matches.filter(x =>
+    x !== o.except && x.branchId === bid && x.court === court && x.date === date &&
+    !isMatchCancelled(x) &&
+    (!o.securedOnly || isMatchCourtSecured(x)) &&
+    (!o.unsecuredOnly || !isMatchCourtSecured(x)) &&
+    timeRangesOverlap(x.time, x.duration || 90, start, dur)
+  );
+}
+function findBookingAt(bid, court, date, start, dur) {
+  return bookings.find(bk =>
+    bk.branchId === bid && bk.court === court && bk.date === date &&
+    timeRangesOverlap(bk.time, bk.duration || 60, start, dur)
+  );
+}
+function titleByLangOf(item) {
+  const src = (item && item.title) || '';
+  if (src && typeof src === 'object') {
+    return { ko: src.ko || '', en: src.en || src.ko || '', zh: src.zh || src.en || src.ko || '', es: src.es || src.en || src.ko || '' };
+  }
+  const s = String(src || '');
+  return { ko: s, en: s, zh: s, es: s };
+}
+function slotPlaceText(bid, court, date, time) {
+  return `${bName(getBranch(bid))} · ${cName(court)} · ${date} ${time}`;
+}
+function slotPlaceByLang(bid, court, date, time) {
+  const prev = currentLang;
+  const out = {};
+  ['ko', 'en', 'zh', 'es'].forEach(lg => {
+    currentLang = lg;
+    out[lg] = slotPlaceText(bid, court, date, time);
+  });
+  currentLang = prev;
+  return out;
+}
+/* 취소된 매치 · 참가자 · 개설자 · 관리자에게 보낼 알림 문구 */
+function preemptNoticeTexts(victim, source) {
+  const place = slotPlaceByLang(source.branchId, source.court, source.date, source.time);
+  const titleOf = titleByLangOf(victim);
+  const title = {
+    ko: '⛔ 매치 자동 취소 · 정원 미달',
+    en: '⛔ Match auto-cancelled · roster not full',
+    zh: '⛔ 比赛已自动取消 · 人数未满',
+    es: '⛔ Partido cancelado · plantilla incompleta'
+  };
+  const body = {};
+  const reason = {};
+  body.ko = `다른 팀이 먼저 인원이 차서 ${place.ko} 구장 예약이 확정되어, 회원님이 참여 중이던 "${titleOf.ko}"이(가) 자동 취소되었습니다.`;
+  reason.ko = `정원 미달 · 타 팀 선확정 자동 취소 (${place.ko})`;
+  body.en = `Another team filled its roster first and confirmed the court at ${place.en}, so the match "${titleOf.en}" you were in was automatically cancelled.`;
+  reason.en = `Not enough players · another team confirmed the court first (${place.en})`;
+  body.zh = `另一支队伍先满员并确认了 ${place.zh} 的球场预约，您参加的“${titleOf.zh}”因人数不足已被自动取消。`;
+  reason.zh = `人数不足 · 其他队伍先确认球场，已自动取消 (${place.zh})`;
+  body.es = `Otro equipo completó su plantilla primero y confirmó la pista en ${place.es}, así que el partido "${titleOf.es}" en el que estabas se ha cancelado automáticamente.`;
+  reason.es = `Faltan jugadores · otro equipo confirmó la pista primero (${place.es})`;
+  return { title, body, reason };
+}
+/* 같은 구장·겹치는 시간대의 미달 매치를 자동 취소하고 알린다 */
+function preemptRecruitingMatches(source) {
+  const rivals = findCompetingMatches(source.branchId, source.court, source.date, source.time, source.duration, { except: source.except, unsecuredOnly: true });
+  const cancelled = [];
+  rivals.forEach(v => {
+    const txt = preemptNoticeTexts(v, source);
+    v.status = 'cancelled';
+    v.cancelReason = txt.reason;
+    v.cancelledAt = new Date().toISOString();
+    v.cancelledBy = source.kind || 'match';
+    cancelled.push(v);
+    const people = Array.from(new Set((v.players || []).filter(Boolean)));
+    people.forEach(p => pushNotif({
+      audience: 'user', targetUser: p, kind: 'match_preempted', matchId: v.id,
+      action: { tab: 'matches', branchId: v.branchId, matchId: v.id },
+      title: txt.title, body: txt.body
+    }));
+    const tOf = titleByLangOf(v);
+    const where = slotPlaceByLang(v.branchId, v.court, v.date, v.time);
+    pushNotif({
+      audience: 'admin', kind: 'match_preempted', matchId: v.id,
+      action: { tab: 'matches', branchId: v.branchId, matchId: v.id },
+      title: { ko: '⛔ 정원 미달 매치 자동 취소', en: '⛔ Match auto-cancelled (short of players)', zh: '⛔ 人数不足，比赛已自动取消', es: '⛔ Partido cancelado por falta de jugadores' },
+      body: {
+        ko: `"${tOf.ko}" (${where.ko}) — 먼저 구장이 확정되어 자동 취소했습니다. 참가자 ${people.length}명에게 알림을 보냈습니다.`,
+        en: `"${tOf.en}" (${where.en}) — the court was confirmed first, so it was cancelled automatically. ${people.length} players were notified.`,
+        zh: `"${tOf.zh}" (${where.zh}) — 球场已被先确认，比赛已自动取消。已通知 ${people.length} 位参加者。`,
+        es: `"${tOf.es}" (${where.es}) — la pista se confirmó antes, así que se canceló automáticamente. Se avisó a ${people.length} jugadores.`
+      }
+    });
+  });
+  return cancelled;
+}
+/* 정원이 다 찬 매치의 구장을 확정하고, 밀린 미달 매치를 정리한다 */
+function secureMatchCourt(m) {
+  if (!m || isMatchCancelled(m) || !isMatchFull(m)) return [];
+  if (m.courtSecuredAt) return [];
+  m.courtSecuredAt = new Date().toISOString();
+  m.booked = true;
+  const place = slotPlaceByLang(m.branchId, m.court, m.date, m.time);
+  const securedTitle = { ko: '✅ 구장 확정 · 정원 마감', en: '✅ Court secured · roster full', zh: '✅ 球场已确认 · 人数已满', es: '✅ Pista confirmada · plantilla completa' };
+  const securedBody = {
+    ko: `${place.ko} — 정원이 모두 차서 구장이 확정되었습니다.`,
+    en: `${place.en} — the roster is full, so the court is confirmed.`,
+    zh: `${place.zh} — 人数已满，球场已确认。`,
+    es: `${place.es} — la plantilla está completa, la pista queda confirmada.`
+  };
+  Array.from(new Set((m.players || []).filter(Boolean))).forEach(p => pushNotif({
+    audience: 'user', targetUser: p, kind: 'match_secured', matchId: m.id,
+    action: { tab: 'matches', branchId: m.branchId, matchId: m.id },
+    title: securedTitle, body: securedBody
+  }));
+  const cancelled = preemptRecruitingMatches({ kind: 'match', branchId: m.branchId, court: m.court, date: m.date, time: m.time, duration: m.duration || 90, except: m });
+  saveKey('kpa3_matches_i18n', matches);
+  return cancelled;
+}
+
 function renderMatches() {
   const activeBranchObj = getBranch(selectedBranch);
   const activeBranchName = bName(activeBranchObj);
   const filtered = matches.filter(m => {
     if (m.branchId !== selectedBranch) return false;
+    if (isMatchCancelled(m)) {
+      const mine = !!(currentUserName && (m.players || []).includes(currentUserName));
+      if (!isAdminMode && !mine) return false;
+    }
     if (!isAdminMode && isExpiredForMember(m)) return false;
     if (matchFilter !== '전체') {
       if (matchFilter === '아메리카노' || matchFilter === '멕시카노') {
@@ -2210,20 +2354,24 @@ function renderMatches() {
         return false;
       }
     }
-    if (onlyOpen && m.players.length >= m.maxPlayers) return false;
+    if (onlyOpen && (isMatchCancelled(m) || m.players.length >= m.maxPlayers)) return false;
     return true;
   }).sort((a, b) => (a.date + ' ' + a.time).localeCompare(b.date + ' ' + b.time));
 
   const listHtml = filtered.length ? filtered.map(m => {
     const isFinished = !!(m.scoreState && m.scoreState.finished);
     const joined = !!(currentUserName && m.players.includes(currentUserName));
+    const cancelled = isMatchCancelled(m);
+    const secured = isMatchCourtSecured(m);
     const full = m.players.length >= m.maxPlayers;
     const typeCls = (m.type === '리그' || isBracketMatch(m)) ? 'tag-league' : (m.type === '레슨' ? 'tag-lesson' : 'tag-open');
-    const recruitBadge = isFinished
-      ? `<span class="tag tag-neutral">${tl('경기 종료','Finished','已结束','Finalizado')}</span>`
-      : (full ? `<span class="tag tag-neutral">${tl('모집 마감','Full','已满员','Completo')}</span>` : `<span class="tag tag-recruiting">● ${tl('모집 중','Open','招募中','Abierto')}</span>`);
+    const recruitBadge = cancelled
+      ? `<span class="tag tag-cancelled">⛔ ${tl('자동 취소','Cancelled','已自动取消','Cancelado')}</span>`
+      : (isFinished
+        ? `<span class="tag tag-neutral">${tl('경기 종료','Finished','已结束','Finalizado')}</span>`
+        : (full ? `<span class="tag tag-neutral">${tl('모집 마감','Full','已满员','Completo')}</span>` : `<span class="tag tag-recruiting">● ${tl('모집 중','Open','招募中','Abierto')}</span>`));
     return `
-      <div class="match-card">
+      <div class="match-card${cancelled ? ' is-cancelled' : ''}">
         <div class="match-head">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span class="tag ${typeCls}">${trType(m.type)}</span>
@@ -2236,12 +2384,13 @@ function renderMatches() {
           <span class="tag tag-neutral">${m.duration}${t('min')}</span>
           <span class="tag tag-neutral">${(m.levels && m.levels.length) ? (m.levels.includes('상관없음') ? t('level_any') : m.levels.join('·')) : t('level_any')}</span>
           <span class="tag tag-neutral">${t('mixed')}</span>
-          <span class="tag ${m.booked?'tag-booked':'tag-pending'}">${m.booked?t('booked'):t('unbooked')}</span>
+          <span class="tag ${secured?'tag-booked':'tag-pending'}">${secured?t('booked'):t('unbooked')}</span>
         </div>
         <div class="match-body">
           <div style="min-width:0;cursor:pointer;flex:1;" onclick="openMatchDetail('${m.id}')">
             <div class="match-title">${trTitle(m)}</div>
             <div class="muted">${t('kp_label')} ${m.levels.join(' · ')}</div>
+            ${cancelled ? `<div style="margin-top:4px;font-size:11.5px;font-weight:700;color:#F87171;line-height:1.45;">⛔ ${(m.cancelReason && (m.cancelReason[currentLang] || m.cancelReason.ko)) || tl('정원 미달 · 타 팀 선확정으로 자동 취소','Cancelled · not enough players','人数不足，已自动取消','Cancelado · faltan jugadores')}</div>` : ''}
             <div class="match-players">${matchPlayersLabel(m)}</div>
             ${m.scoreState ? `
               <div style="margin-top:6px;display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);padding:3px 9px;border-radius:8px;border:1px solid rgba(255, 154, 82, 0.35);">
@@ -2254,9 +2403,9 @@ function renderMatches() {
             <div class="spot-num mono">${m.players.length}/${m.maxPlayers}</div>
             <div style="display:flex;gap:4px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap;">
               <button class="btn btn-sm btn-surface" onclick="openScoreboard('${m.id}')">🎾 ${t('scoreboard')}</button>
-              <button class="btn btn-sm ${joined?'btn-danger':(full?'btn-outline':'btn-orange')}"
-                onclick="toggleJoinMatch('${m.id}')" ${!joined && full ? 'disabled' : ''}>
-                ${joined ? t('cancel_join') : (full ? t('full') : t('join'))}
+              <button class="btn btn-sm ${joined?'btn-danger':((full||cancelled)?'btn-outline':'btn-orange')}"
+                onclick="toggleJoinMatch('${m.id}')" ${!joined && (full||cancelled) ? 'disabled' : ''}>
+                ${cancelled ? tl('취소됨','Cancelled','已取消','Cancelado') : (joined ? t('cancel_join') : (full ? t('full') : t('join')))}
               </button>
               ${isAdminMode ? `<button class="btn btn-sm btn-danger" onclick="deleteMatch('${m.id}')">${t('del')}</button>` : ''}
             </div>
@@ -2289,7 +2438,7 @@ function renderMatches() {
 
 function renderCourts() {
   const b = getBranch(selectedBranch);
-  const openToday = matches.filter(m => m.branchId === b.id && m.date === selectedDate && m.players.length < m.maxPlayers).length;
+  const openToday = matches.filter(m => m.branchId === b.id && m.date === selectedDate && !isMatchCancelled(m) && m.players.length < m.maxPlayers).length;
 
   const dateHtml = DATES.map(d => `
     <div class="date-card ${selectedDate===d.date?'active':''}" onclick="selectDate('${d.date}')">
@@ -2300,7 +2449,9 @@ function renderCourts() {
 
   const gridRows = HOURS.map(hr => {
     const cells = b.courts.map(c => {
-      const m = matches.find(x => x.branchId===b.id && x.court===c && x.date===selectedDate && slotCovered(x.time, x.duration || 90, hr));
+      /* 정원을 채운(확정) 매치·대관만 구장을 점유하고, 미달 매치는 경쟁 상대로 남는다 */
+      const m = matches.find(x => x.branchId===b.id && x.court===c && x.date===selectedDate && slotCovered(x.time, x.duration || 90, hr) && isMatchCourtSecured(x));
+      const rm = matches.find(x => x.branchId===b.id && x.court===c && x.date===selectedDate && slotCovered(x.time, x.duration || 90, hr) && !isMatchCancelled(x) && !isMatchCourtSecured(x));
       const bk = bookings.find(x => x.branchId===b.id && x.court===c && x.date===selectedDate && slotCovered(x.time, x.duration || 60, hr));
       if (m) {
         const cls = m.type==='리그'?'league':(m.type==='레슨'?'lesson':'match');
@@ -2308,6 +2459,9 @@ function renderCourts() {
       }
       if (bk) {
         return `<td><button class="slot-btn booked" onclick="openSlotModal('${b.id}','${c}','${hr}',true)">${t('slot_booked')}</button></td>`;
+      }
+      if (rm) {
+        return `<td><button class="slot-btn recruit" onclick="openSlotModal('${b.id}','${c}','${hr}',false)">● ${rm.players.length}/${rm.maxPlayers}</button></td>`;
       }
       return `<td><button class="slot-btn avail" onclick="openSlotModal('${b.id}','${c}','${hr}',false)">${t('slot_avail')}</button></td>`;
     }).join('');
@@ -2664,7 +2818,7 @@ function renderSchedule() {
   if (!currentUserName) {
     return `<div class="card muted" style="text-align:center;padding:24px;">${tl('로그인 후 내 일정을 확인할 수 있습니다.','Sign in to view your schedule.','登录后可查看我的日程。','Inicia sesión para ver tu agenda.')}</div>`;
   }
-  const myMatches = matches.filter(m => m.players.includes(currentUserName)).map(m => ({
+  const myMatches = matches.filter(m => m.players.includes(currentUserName) && !isMatchCancelled(m)).map(m => ({
     kind: m.type, id: m.id, title: trTitle(m), date: m.date, time: m.time,
     place: `${bName(getBranch(m.branchId))} · ${cName(m.court)}`, sub: `${m.players.length}/${m.maxPlayers}`, isMatch: true
   }));
@@ -2734,7 +2888,7 @@ function renderHistory() {
     .sort((a, b) => (a.date + ' ' + a.time).localeCompare(b.date + ' ' + b.time));
 
   const finishedMatches = myAllMatches.filter(m => m.scoreState && m.scoreState.finished);
-  const upcomingMatches = myAllMatches.filter(m => !(m.scoreState && m.scoreState.finished));
+  const upcomingMatches = myAllMatches.filter(m => !isMatchCancelled(m) && !(m.scoreState && m.scoreState.finished));
 
   const getMatchOutcome = (m) => {
     const st = m.scoreState;
@@ -5231,6 +5385,13 @@ window.openMatchDetail = (mid) => {
     <h3 style="margin:0 0 4px;">${trTitle(m)}</h3>
     <div class="muted" style="margin-bottom:12px;">${bName(b)} · ${cName(m.court)} · ${m.duration||90}${t('min')} · ${t('kp_label')} ${m.levels.join(' · ')}</div>
 
+    ${isMatchCancelled(m) ? `
+      <div class="card" style="background:rgba(239,68,68,0.10);border-color:rgba(239,68,68,0.45);margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:800;color:#F87171;margin-bottom:4px;">⛔ ${tl('자동 취소','Automatically cancelled','已自动取消','Cancelado automáticamente')}</div>
+        <div class="muted" style="font-size:12.5px;line-height:1.55;">${(m.cancelReason && (m.cancelReason[currentLang] || m.cancelReason.ko)) || ''}</div>
+      </div>
+    ` : ''}
+
     ${isAdminMode ? `
       <div class="card" style="background:rgba(255, 140, 66, 0.08);border-color:rgba(255, 140, 66, 0.35);margin-bottom:12px;">
         <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -5278,8 +5439,8 @@ window.openMatchDetail = (mid) => {
     </div>
 
     <div style="display:flex;flex-direction:column;gap:8px;">
-      <button class="btn ${joined?'btn-danger':'btn-orange'}" onclick="toggleJoinMatch('${m.id}');openMatchDetail('${m.id}');" ${!joined && full ? 'disabled' : ''}>
-        ${joined ? t('cancel_join') : (full ? t('full') : '🙋 ' + t('join'))}
+      <button class="btn ${joined?'btn-danger':'btn-orange'}" onclick="toggleJoinMatch('${m.id}');openMatchDetail('${m.id}');" ${!joined && (full || isMatchCancelled(m)) ? 'disabled' : ''}>
+        ${isMatchCancelled(m) ? tl('자동 취소된 매치','Cancelled match','已自动取消的比赛','Partido cancelado') : (joined ? t('cancel_join') : (full ? t('full') : '🙋 ' + t('join')))}
       </button>
       <button class="btn btn-surface" onclick="openScoreboard('${m.id}')">🎾 ${t('scoreboard')}</button>
       <button class="btn btn-outline" onclick="closeModal()">${t('close')}</button>
@@ -5311,6 +5472,7 @@ window.addMatchPlayerByName = (mid, name) => {
   const m = matches.find(x => x.id === mid);
   if (!m || !name || m.players.length >= m.maxPlayers) return;
   if (!m.players.includes(name)) m.players.push(name);
+  if (isMatchFull(m)) secureMatchCourt(m);
   saveKey('kpa3_matches_i18n', matches);
   render(); openMatchDetail(mid);
 };
@@ -5321,6 +5483,7 @@ window.addMatchPlayer = (mid) => {
   const name = inp ? inp.value.trim() : '';
   if (!m || !name || m.players.length >= m.maxPlayers) return;
   if (!m.players.includes(name)) m.players.push(name);
+  if (isMatchFull(m)) secureMatchCourt(m);
   saveKey('kpa3_matches_i18n', matches);
   render(); openMatchDetail(mid);
 };
@@ -5378,6 +5541,10 @@ window.toggleJoinMatch = (id) => {
   }
   const m = matches.find(x => x.id === id);
   if (!m) return;
+  if (isMatchCancelled(m)) {
+    showToast('⛔ ' + tl('자동 취소된 매치입니다.','This match was cancelled automatically.','该比赛已自动取消。','Este partido se canceló automáticamente.'));
+    return;
+  }
   const idx = m.players.indexOf(currentUserName);
   if (idx >= 0) {
     m.players.splice(idx, 1);
@@ -5404,6 +5571,8 @@ window.toggleJoinMatch = (id) => {
       title: '✅ 매치 참가 확정',
       body: `${m.date} ${m.time} · ${trTitle(m)} (${bName(getBranch(m.branchId))})`
     });
+    /* 정원이 모두 찼다 → 이 매치가 구장을 확정하고, 같은 시간대 미달 매치는 자동 취소 */
+    if (isMatchFull(m)) secureMatchCourt(m);
   }
   saveKey('kpa3_matches_i18n', matches);
   render();
@@ -5503,16 +5672,51 @@ window.openSlotModal = (bid, court, hr, isBooked) => {
       </div>
     `);
   } else {
+    /* 이미 다른 팀이 정원을 채워 확정한 시간대는 새 매치·대관을 열 수 없다 */
+    const settled = findCompetingMatches(bid, court, selectedDate, hr, 30, { securedOnly: true })[0];
+    if (settled) {
+      openModal(`
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span class="tag tag-booked">🔒 ${tl('구장 확정','Court confirmed','球场已确认','Pista confirmada')}</span>
+          <span class="mono muted">${settled.date} · ${settled.time}</span>
+        </div>
+        <h3 style="margin:0 0 4px;">${trType(settled.type)} ${settled.players.length}/${settled.maxPlayers}</h3>
+        <p class="muted">${bName(b)} · ${cName(court)}</p>
+        <p class="muted" style="font-size:12.5px;line-height:1.55;">${tl('다른 팀이 먼저 정원을 채워 구장을 확정한 시간대입니다. 새 매치 개설과 코트 대관을 열 수 없습니다.','Another team filled its roster first and confirmed this court. New matches and rentals are not available at this time.','其他队伍已先满员并确认了该球场，无法再开设比赛或租场。','Otro equipo completó su plantilla y confirmó esta pista. No se pueden abrir partidos ni alquileres a esta hora.')}</p>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px;">
+          <button class="btn btn-orange" onclick="openMatchDetail('${settled.id}')">${tl('확정된 매치 보기','View confirmed match','查看已确认比赛','Ver partido confirmado')}</button>
+          <button class="btn btn-outline" onclick="closeModal()">${t('close')}</button>
+        </div>
+      `);
+      return;
+    }
+    const rivals = findCompetingMatches(bid, court, selectedDate, hr, 30, { unsecuredOnly: true });
     selectedBookingDur = 90;
     openModal(`
       <h3 style="margin:0 0 6px;">${bName(b)} · ${cName(court)}</h3>
       <p class="muted">${selectedDate} ${hr} ~</p>
+      ${rivals.length ? `
+      <div class="card" style="background:rgba(74,222,128,0.07);border-color:rgba(74,222,128,0.35);margin-bottom:10px;">
+        <div style="font-size:12px;font-weight:800;color:#4ADE80;margin-bottom:6px;">● ${tl('같은 시간대 모집 중 매치','Recruiting matches at this time','该时段正在招募的比赛','Partidos en reclutamiento')}</div>
+        ${rivals.map(r => `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid rgba(255,255,255,0.07);">
+            <div style="min-width:0;">
+              <div style="font-size:12.5px;font-weight:700;">${trTitle(r)}</div>
+              <div class="muted" style="font-size:11.5px;">${trType(r.type)} · ${r.players.length}/${r.maxPlayers} · ${r.time}</div>
+            </div>
+            <div style="display:flex;gap:5px;flex-shrink:0;">
+              <button class="btn btn-surface btn-sm" onclick="closeModal();openMatchDetail('${r.id}')">${tl('보기','View','查看','Ver')}</button>
+              <button class="btn btn-orange btn-sm" onclick="closeModal();toggleJoinMatch('${r.id}')">${t('join')}</button>
+            </div>
+          </div>`).join('')}
+        <div class="muted" style="font-size:11.5px;line-height:1.5;margin-top:8px;">${tl('아직 정원이 안 찬 매치라 같은 시간에 새 매치를 열어 경쟁할 수 있습니다. 먼저 정원을 채우는 팀이 구장을 확정합니다.','These matches are not full yet, so you can open a competing match at the same time. The team that fills its roster first secures the court.','这些比赛尚未满员，您可以在同一时段开设新比赛竞争。先满员的队伍将确认球场。','Estos partidos aún no están completos: puedes abrir un partido competidor a la misma hora. El equipo que complete antes su plantilla se queda con la pista.')}</div>
+      </div>` : ''}
       <label class="field-label">${currentLang==='ko'?'이용 시간 선택':'Duration'}</label>
       <div class="pill-group" style="margin-bottom:14px;">
         ${DUR_PICKS.map(d => `<button type="button" class="chip bk-dur-chip ${d===90?'active':''}" data-dur="${d}" onclick="setBookingDur(${d})">${durChipLabel(d)}</button>`).join('')}
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;">
-        <button class="btn btn-orange" onclick="bookSlot('${bid}','${court}','${hr}',selectedBookingDur)">${t('rental_title')}</button>
+        <button class="btn btn-orange" onclick="${rivals.length ? `closeModal();confirmRentalPreempt('${bid}','${court}','${hr}')` : `bookSlot('${bid}','${court}','${hr}',selectedBookingDur)`}">${t('rental_title')}</button>
         <button class="btn btn-surface" onclick="closeModal();openCreateMatchModal('${bid}','${court}','${selectedDate}','${hr}',selectedBookingDur)">${t('new_match')}</button>
         <button class="btn btn-outline" onclick="closeModal()">${t('close')}</button>
       </div>
@@ -5520,9 +5724,34 @@ window.openSlotModal = (bid, court, hr, isBooked) => {
   }
 };
 
+window.confirmRentalPreempt = (bid, court, hr) => {
+  const rivals = findCompetingMatches(bid, court, selectedDate, hr, 30, { unsecuredOnly: true });
+  openModal(`
+    <h3 style="margin:0 0 6px;">${t('rental_title')} · ${cName(court)}</h3>
+    <p class="muted">${bName(getBranch(bid))} · ${selectedDate} ${hr} · ${selectedBookingDur}${t('min')}</p>
+    <div class="card" style="background:rgba(239,68,68,0.09);border-color:rgba(239,68,68,0.40);margin:12px 0;">
+      <div style="font-size:12.5px;font-weight:800;color:#F87171;margin-bottom:4px;">⚠️ ${tl('모집 중 매치 '+rivals.length+'개가 자동 취소됩니다','Matches recruiting at this time will be cancelled','此时段 '+rivals.length+' 场招募中的比赛将被取消','Se cancelarán '+rivals.length+' partido(s) en reclutamiento')}</div>
+      <div class="muted" style="font-size:12px;line-height:1.55;">${tl('코트 대관을 확정하면 같은 시간대의 미달 매치가 자동 취소되고, 참가자 전원에게 알림이 발송됩니다.','Confirming the rental cancels the matches at this time that have not filled up, and every player is notified.','确认租场后，此时段人数不足的比赛将自动取消，并通知所有参加者。','Si confirmas el alquiler, los partidos incompletos de esta hora se cancelan y se avisa a todos sus jugadores.')}</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <button class="btn btn-orange" onclick="bookSlot('${bid}','${court}','${hr}',selectedBookingDur)">${tl('대관 확정','Confirm rental','确认租场','Confirmar alquiler')}</button>
+      <button class="btn btn-outline" onclick="closeModal()">${t('cancel')}</button>
+    </div>
+  `);
+};
+
 window.bookSlot = (bid, court, hr, dur) => {
   const duration = dur || 60;
   const owner = currentUserName || '게스트';
+  const settled = findCompetingMatches(bid, court, selectedDate, hr, duration, { securedOnly: true });
+  if (settled.length) {
+    showToast('⛔ ' + tl('이미 다른 팀이 정원을 채워 구장을 확정한 시간대입니다.','Another team already confirmed this court.','其他队伍已确认该球场。','Otro equipo ya confirmó esta pista.'));
+    return;
+  }
+  if (findBookingAt(bid, court, selectedDate, hr, duration)) {
+    showToast('⛔ ' + tl('이미 대관된 시간대입니다.','This slot is already rented.','该时段已被租用。','Esta franja ya está alquilada.'));
+    return;
+  }
   bookings.push({ id: 'b'+Date.now(), branchId: bid, court, date: selectedDate, time: hr, duration, type: '대관', owner });
   saveKey('kpa3_bookings', bookings);
   const brName = bName(getBranch(bid));
@@ -5541,7 +5770,10 @@ window.bookSlot = (bid, court, hr, dur) => {
       body: `${brName} ${cName(court)} · ${selectedDate} ${hr} (${duration}분)`
     });
   }
-  closeModal(); showToast(`${cName(court)} ${hr} (${duration}${t('min')}) ✓`); render();
+  const preempted = preemptRecruitingMatches({ kind: 'rental', branchId: bid, court, date: selectedDate, time: hr, duration });
+  closeModal();
+  showToast(`${cName(court)} ${hr} (${duration}${t('min')}) ✓` + (preempted.length ? ` · ${tl('미달 매치 '+preempted.length+'개 자동 취소', preempted.length+' match(es) cancelled', preempted.length+' 场比赛已取消', preempted.length+' partido(s) cancelado(s)')}` : ''));
+  render();
 };
 
 window.cancelBooking = (id) => {
@@ -5837,22 +6069,39 @@ window.submitCreateMatch = () => {
   const duration = Number(document.getElementById('cmDur').value) || 90;
   const titleInput = document.getElementById('cmTitle');
   const title = (titleInput && titleInput.value.trim()) || defaultMatchTitle(matchType);
+  const court = document.getElementById('cmCourt').value;
+  const matchDate = document.getElementById('cmDate').value;
+  const matchTime = document.getElementById('cmTime').value;
+  /* 확정된 시간대에는 새 매치를 열 수 없다. 미달(모집 중) 매치가 있는 시간대는 선착순 경쟁 허용. */
+  if (findCompetingMatches(branchId, court, matchDate, matchTime, duration, { securedOnly: true }).length) {
+    showToast('⛔ ' + tl('이미 다른 팀이 정원을 채워 확정한 시간대입니다.','Another team already filled its roster and confirmed this slot.','其他队伍已满员并确认了该时段。','Otro equipo ya confirmó esta franja.'));
+    return;
+  }
+  if (findBookingAt(branchId, court, matchDate, matchTime, duration)) {
+    showToast('⛔ ' + tl('이미 대관된 시간대입니다. 다른 시간을 선택해 주세요.','This slot is already rented. Please pick another time.','该时段已被租用，请选择其他时间。','Esta franja ya está alquilada. Elige otra hora.'));
+    return;
+  }
+  const rivals = findCompetingMatches(branchId, court, matchDate, matchTime, duration, { unsecuredOnly: true });
   matches.unshift({
     id: 'm'+Date.now(), type: matchType,
     title,
     branchId,
-    court: document.getElementById('cmCourt').value,
-    date: document.getElementById('cmDate').value,
-    time: document.getElementById('cmTime').value,
+    court,
+    date: matchDate,
+    time: matchTime,
     duration, levels: [levelVal],
-    booked: true, players: currentUserName ? [currentUserName] : [], maxPlayers
+    booked: false, players: currentUserName ? [currentUserName] : [], maxPlayers
   });
   selectedBranch = branchId;
   sessionStorage.setItem('kpa3_branch', selectedBranch);
   matchFilter = '전체';
   onlyOpen = false;
   saveKey('kpa3_matches_i18n', matches);
-  closeModal(); currentTab = 'matches'; showToast('✓'); render();
+  closeModal(); currentTab = 'matches';
+  showToast(rivals.length
+    ? `✓ · ${tl('같은 시간대 모집 중 매치 '+rivals.length+'개 — 선착순으로 먼저 정원을 채우는 팀이 구장을 확정합니다.', rivals.length+' match(es) recruiting at this time — the first full roster secures the court.', '此时段有 '+rivals.length+' 场比赛在招募 — 先满员的队伍确认球场。', rivals.length+' partido(s) en reclutamiento — el primero en completar confirma la pista.')}`
+    : '✓');
+  render();
 };
 
 window.openTourneyModal = () => {
@@ -6422,7 +6671,7 @@ window.getVisibleNotifs = () => {
   if (currentUserName) {
     // 1. 다가오는 예약 · 매치 일정 (오늘 ~ 내일)
     const upcomingMatches = matches.filter(m =>
-      (m.players || []).includes(currentUserName) && !(m.scoreState && m.scoreState.finished)
+      (m.players || []).includes(currentUserName) && !isMatchCancelled(m) && !(m.scoreState && m.scoreState.finished)
     );
     upcomingMatches.forEach(m => {
       const mDay = new Date(m.date + 'T00:00:00');
@@ -6852,6 +7101,19 @@ try {
 }
 
 render();
+</script>
+<script>
+/* webfonts: inside the mini-app Barlow Condensed / Pretendard are supplied by name;
+   this loads the same two faces for a browser (view-only link), added after paint so it never blocks. */
+(function () {
+  ['https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&display=swap',
+   'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css'
+  ].forEach(function (href) {
+    var l = document.createElement('link');
+    l.rel = 'stylesheet'; l.href = href;
+    document.head.appendChild(l);
+  });
+})();
 </script>
 </body>
 </html>
