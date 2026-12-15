@@ -1500,7 +1500,7 @@ Object.assign(I18N.ko, {
   st_open: '모집 중', st_closed: '종료',
   season_apply: '참가 신청', season_cancel_reg: '신청 취소', season_my_reg: '내 신청',
   season_division: '참가 부문', season_partner: '파트너 (선택)', season_memo: '한마디 (선택)',
-  season_fee: '참가비', season_capacity: '정원', season_notice: '시즌 안내 · 규정',
+  season_fee: '참가비', season_capacity: '정원', season_base_teams: '기존 팀 수(시드)', season_notice: '시즌 안내 · 규정',
   season_participants: '참가자', season_tap: '탭하여 상세 보기 · 신청',
   season_soon_note: '모집 예정 (관리자 오픈 후 신청 가능)',
   season_in_progress: '진행 중인 시즌입니다. 신청이 마감되었습니다.',
@@ -1535,7 +1535,7 @@ Object.assign(I18N.en, {
   st_open: 'Open', st_closed: 'Closed',
   season_apply: 'Apply to join', season_cancel_reg: 'Cancel entry', season_my_reg: 'My entry',
   season_division: 'Division', season_partner: 'Partner (optional)', season_memo: 'A word (optional)',
-  season_fee: 'Entry fee', season_capacity: 'Capacity', season_notice: 'Season info · Rules',
+  season_fee: 'Entry fee', season_capacity: 'Capacity', season_base_teams: 'Existing teams (seed)', season_notice: 'Season info · Rules',
   season_participants: 'Participants', season_tap: 'Tap for details · apply',
   season_soon_note: 'Opening soon (registration opens once the admin opens it)',
   season_in_progress: 'This season is under way. Registration is closed.',
@@ -1570,7 +1570,7 @@ Object.assign(I18N.zh, {
   st_open: '招募中', st_closed: '已结束',
   season_apply: '报名参赛', season_cancel_reg: '取消报名', season_my_reg: '我的报名',
   season_division: '参赛组别', season_partner: '搭档（可选）', season_memo: '留言（可选）',
-  season_fee: '参赛费', season_capacity: '名额', season_notice: '赛季说明 · 规则',
+  season_fee: '参赛费', season_capacity: '名额', season_base_teams: '现有队伍(种子)', season_notice: '赛季说明 · 规则',
   season_participants: '参赛者', season_tap: '点击查看详情 · 报名',
   season_soon_note: '招募预告（管理员开放后可报名）',
   season_in_progress: '赛季进行中，报名已截止。',
@@ -1605,7 +1605,7 @@ Object.assign(I18N.es, {
   st_open: 'Inscripción abierta', st_closed: 'Finalizada',
   season_apply: 'Inscribirme', season_cancel_reg: 'Cancelar inscripción', season_my_reg: 'Mi inscripción',
   season_division: 'División', season_partner: 'Compañero (opcional)', season_memo: 'Un comentario (opcional)',
-  season_fee: 'Cuota', season_capacity: 'Aforo', season_notice: 'Info · Reglas',
+  season_fee: 'Cuota', season_capacity: 'Aforo', season_base_teams: 'Equipos (semilla)', season_notice: 'Info · Reglas',
   season_participants: 'Participantes', season_tap: 'Toca para ver y solicitar',
   season_soon_note: 'Próxima apertura (se puede solicitar cuando el administrador la abra)',
   season_in_progress: 'Temporada en curso. La inscripción está cerrada.',
@@ -6737,8 +6737,10 @@ function openSeasonEdit(sid) {
     <div class="season-pick" id="sedDivs">${seasonChipRow('edit')}</div>
     <div style="display:flex;gap:8px;">
       <div style="flex:1;min-width:0;"><label class="field-label">${t('season_capacity')}</label><input class="input" type="number" min="0" id="sedCap" value="${s.capacity}"></div>
-      <div style="flex:1;min-width:0;"><label class="field-label">${t('season_fee')}</label><input class="input" id="sedFee" value="${seasonEsc(s.entryFee || '')}" placeholder="${tl('예: 50,000원 / 무료', 'e.g. 50,000 KRW / Free', '例如 50,000韩元 / 免费', 'p. ej. 50.000 KRW / Gratis')}"></div>
+      <div style="flex:1;min-width:0;"><label class="field-label">${t('season_base_teams')}</label><input class="input" type="number" min="0" id="sedBase" value="${s.baseTeams}"></div>
     </div>
+    <label class="field-label">${t('season_fee')}</label>
+    <input class="input" id="sedFee" value="${seasonEsc(s.entryFee || '')}" placeholder="${tl('예: 50,000원 / 무료', 'e.g. 50,000 KRW / Free', '例如 50,000韩元 / 免费', 'p. ej. 50.000 KRW / Gratis')}">
     <label class="field-label">${t('season_notice')} · KO / EN / 中文 / ES</label>
     <textarea class="input" id="sedNoticeKo" rows="2" style="margin-bottom:6px;" placeholder="한국어">${seasonEsc(s.notice.ko || '')}</textarea>
     <textarea class="input" id="sedNoticeEn" rows="2" style="margin-bottom:6px;" placeholder="English">${seasonEsc(s.notice.en || '')}</textarea>
@@ -6773,6 +6775,8 @@ window.saveSeasonEdit = (sid) => {
   s.divisions = seasonEditDivs.length ? seasonEditDivs.slice() : s.divisions;
   const cap = Number(document.getElementById('sedCap').value);
   s.capacity = cap > 0 ? cap : s.capacity;
+  const base = Number(document.getElementById('sedBase').value);
+  s.baseTeams = base >= 0 ? base : s.baseTeams;
   s.entryFee = (document.getElementById('sedFee').value || '').trim();
   s.notice = {
     ko: document.getElementById('sedNoticeKo').value,
@@ -7143,6 +7147,7 @@ window.openCreateSeasonModal = () => {
     <div class="season-pick" id="csDivs">${seasonChipRow('new')}</div>
     <div style="display:flex;gap:8px;">
       <div style="flex:1;min-width:0;"><label class="field-label">${t('season_capacity')}</label><input class="input" type="number" min="0" id="csCap" value="32"></div>
+      <div style="flex:1;min-width:0;"><label class="field-label">${t('season_base_teams')}</label><input class="input" type="number" min="0" id="csBase" value="0"></div>
       <div style="flex:1;min-width:0;"><label class="field-label">${t('season_fee')}</label><input class="input" id="csFee" value="" placeholder="${tl('예: 50,000원 / 무료', 'e.g. 50,000 KRW / Free', '例如 50,000韩元 / 免费', 'p. ej. 50.000 KRW / Gratis')}"></div>
     </div>
     <label class="field-label">${t('season_status')}</label>
@@ -7161,6 +7166,7 @@ window.submitCreateSeason = () => {
   const end = document.getElementById('csEnd').value || start;
   const status = document.getElementById('csStatus').value || '사전 모집';
   const cap = Number(document.getElementById('csCap').value) || 32;
+  const baseTeams = Number(document.getElementById('csBase').value) || 0;
   const fee = (document.getElementById('csFee').value || '').trim();
   const divs = seasonNewDivs.length ? seasonNewDivs.slice() : ['Open'];
   const s = normalizeSeason({
@@ -7170,7 +7176,7 @@ window.submitCreateSeason = () => {
     startDate: start,
     endDate: end,
     divisions: divs,
-    baseTeams: 0,
+    baseTeams,
     capacity: cap,
     entryFee: fee,
     notice: { ko: '', en: '', zh: '', es: '' },
