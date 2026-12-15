@@ -6688,7 +6688,7 @@ function seasonParticipantsBlock(s, approved, admin) {
     <div class="card" style="margin-top:12px;">
       <div class="card-title-row">
         <div class="card-title">${t('season_participants')}</div>
-        <span class="muted mono" style="font-size:11.5px;">${approved.length}${t('teams_unit')} / ${s.capacity}${t('teams_unit')}</span>
+        <span class="muted mono" style="font-size:11.5px;">${approved.length}${t('teams_unit')}</span>
       </div>
       ${approved.length ? approved.map(r => `
         <div class="season-row">
