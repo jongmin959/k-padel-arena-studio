@@ -770,6 +770,36 @@
   input[type="number"].input { font-family: 'JetBrains Mono', ui-monospace, monospace; }
   .pill-group { display: flex; flex-wrap: wrap; gap: 6px; }
 
+
+  /* ---------------- KP 시즌별(시즌 참가 신청) ---------------- */
+  .season-card { position: relative; cursor: pointer; transition: 0.16s ease; }
+  .season-card:active { transform: scale(0.995); }
+  .season-card::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 3px 0 0 3px;
+    background: linear-gradient(180deg, #C084FC, rgba(192, 132, 252, 0.5));
+  }
+  .season-card.is-live::before { background: linear-gradient(180deg, #4ADE80, rgba(74, 222, 128, 0.45)); }
+  .season-card.is-soon::before { background: linear-gradient(180deg, #94A3B8, rgba(148, 163, 184, 0.45)); }
+  .season-hint {
+    display: flex; align-items: center; justify-content: flex-end; gap: 4px;
+    margin-top: 8px; font-size: 11px; font-weight: 700; color: var(--peach); opacity: 0.9;
+  }
+  .season-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+  .season-mini { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+  .reg-badge { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 6px; border: 1px solid transparent; white-space: nowrap; }
+  .reg-pending { background: rgba(251, 191, 36, 0.16); color: #FCD34D; border-color: rgba(251, 191, 36, 0.4); }
+  .reg-approved { background: rgba(74, 222, 128, 0.16); color: #4ADE80; border-color: rgba(74, 222, 128, 0.42); }
+  .reg-waitlist { background: rgba(148, 163, 184, 0.16); color: #CBD5E1; border-color: rgba(148, 163, 184, 0.36); }
+  .reg-rejected { background: rgba(248, 113, 113, 0.16); color: #FCA5A5; border-color: rgba(248, 113, 113, 0.4); }
+  .season-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 9px 0; border-bottom: 1px solid var(--border);
+  }
+  .season-row:last-child { border-bottom: 0; }
+  .season-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip.on { border-color: rgba(255, 154, 82, 0.75); background: rgba(255, 154, 82, 0.16); color: var(--peach); font-weight: 800; }
+  .season-admin-box { border: 1px solid rgba(192, 132, 252, 0.32); background: rgba(192, 132, 252, 0.06); border-radius: 14px; padding: 12px; margin-top: 12px; }
+
   /* ---------------- toast ---------------- */
   .toast {
     position: fixed; left: calc(50% + 39px); z-index: 80;
@@ -1464,6 +1494,148 @@ const I18N = {
   }
 };
 
+/* ---- KP 시즌별 리그 · 참가 신청/관리 문구 (한국어 · English · 中文 · Español) ---- */
+Object.assign(I18N.ko, {
+  add_season: '+ 새 시즌 만들기',
+  st_open: '모집 중', st_closed: '종료',
+  season_apply: '참가 신청', season_cancel_reg: '신청 취소', season_my_reg: '내 신청',
+  season_division: '참가 부문', season_partner: '파트너 (선택)', season_memo: '한마디 (선택)',
+  season_fee: '참가비', season_capacity: '정원', season_notice: '시즌 안내 · 규정',
+  season_participants: '참가자', season_tap: '탭하여 상세 보기 · 신청',
+  season_soon_note: '모집 예정 (관리자 오픈 후 신청 가능)',
+  season_in_progress: '진행 중인 시즌입니다. 신청이 마감되었습니다.',
+  season_ended: '종료된 시즌입니다.',
+  season_full: '정원 마감',
+  season_login_needed: '로그인 후 참가 신청할 수 있습니다.',
+  season_applied: '참가 신청 완료 · 참가비 확인 후 관리자가 승인 확정합니다',
+  season_cancelled: '신청이 취소되었습니다',
+  season_already: '이미 신청한 시즌입니다.',
+  season_pending: '승인 대기',
+  reg_pending: '승인 대기', reg_approved: '승인 확정', reg_waitlist: '대기', reg_rejected: '반려',
+  reg_pending_note: '⏳ 참가비 확인 전입니다. 관리자가 확인 후 승인 확정합니다.',
+  reg_approved_note: '✅ 참가가 확정되었습니다. 시즌 안내를 확인해 주세요.',
+  reg_waitlist_note: '⏳ 대기 명단입니다. 자리가 나면 안내드립니다.',
+  reg_rejected_note: '⛔ 반려된 신청입니다. 자세한 내용은 관리자에게 문의해 주세요.',
+  season_edit: '시즌 정보 수정', season_delete: '시즌 삭제', season_manage: '참가자 관리',
+  season_open_now: '모집 열기', season_open_confirm: '누르면 바로 모집이 시작됩니다',
+  season_delete_confirm: '한 번 더 누르면 삭제됩니다', season_deleted: '시즌을 삭제했습니다',
+  season_open_done: '모집을 열었습니다 · 이제 회원이 신청할 수 있습니다',
+  season_reg_updated: '신청 상태를 변경했습니다',
+  season_add_participant: '참가자 직접 추가', season_confirm_participation: '참가 확정',
+  season_paid_yes: '납부 확인', season_paid_no: '미납',
+  season_seed: '시드/점수', season_member: '회원', season_guest: '게스트',
+  season_no_regs: '아직 참가 신청이 없습니다.',
+  season_name: '시즌명', season_divs: '개설 부문', season_start: '시작일', season_end: '종료일',
+  season_status: '상태', season_save: '저장', season_back: '← 돌아가기',
+  season_saved: '저장되었습니다', season_created: '새 시즌을 만들었습니다',
+  season_enter_name: '이름을 입력해 주세요'
+});
+Object.assign(I18N.en, {
+  add_season: '+ New Season',
+  st_open: 'Open', st_closed: 'Closed',
+  season_apply: 'Apply to join', season_cancel_reg: 'Cancel entry', season_my_reg: 'My entry',
+  season_division: 'Division', season_partner: 'Partner (optional)', season_memo: 'A word (optional)',
+  season_fee: 'Entry fee', season_capacity: 'Capacity', season_notice: 'Season info · Rules',
+  season_participants: 'Participants', season_tap: 'Tap for details · apply',
+  season_soon_note: 'Opening soon (registration opens once the admin opens it)',
+  season_in_progress: 'This season is under way. Registration is closed.',
+  season_ended: 'This season has ended.',
+  season_full: 'Capacity full',
+  season_login_needed: 'Sign in to apply for this season.',
+  season_applied: 'Entry requested · the admin confirms once the fee is verified',
+  season_cancelled: 'Entry cancelled',
+  season_already: 'You have already applied for this season.',
+  season_pending: 'Pending',
+  reg_pending: 'Pending', reg_approved: 'Confirmed', reg_waitlist: 'Waiting', reg_rejected: 'Declined',
+  reg_pending_note: '⏳ The entry fee has not been verified yet. The admin confirms it.',
+  reg_approved_note: '✅ Your entry is confirmed. Check the season info.',
+  reg_waitlist_note: '⏳ You are on the waiting list. We will tell you when a place opens.',
+  reg_rejected_note: '⛔ This entry was declined. Please contact the admin.',
+  season_edit: 'Edit season', season_delete: 'Delete season', season_manage: 'Manage entries',
+  season_open_now: 'Open registration', season_open_confirm: 'press to open registration now',
+  season_delete_confirm: 'Press again to delete', season_deleted: 'Season deleted',
+  season_open_done: 'Registration is open · members can apply now',
+  season_reg_updated: 'Entry status updated',
+  season_add_participant: 'Add participant', season_confirm_participation: 'Confirm entry',
+  season_paid_yes: 'Fee paid', season_paid_no: 'Unpaid',
+  season_seed: 'Seed/Score', season_member: 'Member', season_guest: 'Guest',
+  season_no_regs: 'No entries yet.',
+  season_name: 'Season name', season_divs: 'Divisions', season_start: 'Start', season_end: 'End',
+  season_status: 'Status', season_save: 'Save', season_back: '← Back',
+  season_saved: 'Saved', season_created: 'Season created',
+  season_enter_name: 'Please enter a name'
+});
+Object.assign(I18N.zh, {
+  add_season: '+ 新建赛季',
+  st_open: '招募中', st_closed: '已结束',
+  season_apply: '报名参赛', season_cancel_reg: '取消报名', season_my_reg: '我的报名',
+  season_division: '参赛组别', season_partner: '搭档（可选）', season_memo: '留言（可选）',
+  season_fee: '参赛费', season_capacity: '名额', season_notice: '赛季说明 · 规则',
+  season_participants: '参赛者', season_tap: '点击查看详情 · 报名',
+  season_soon_note: '招募预告（管理员开放后可报名）',
+  season_in_progress: '赛季进行中，报名已截止。',
+  season_ended: '赛季已结束。',
+  season_full: '名额已满',
+  season_login_needed: '登录后即可报名。',
+  season_applied: '报名已提交 · 参赛费确认后由管理员批准',
+  season_cancelled: '报名已取消',
+  season_already: '您已报名该赛季。',
+  season_pending: '待审批',
+  reg_pending: '待审批', reg_approved: '已批准', reg_waitlist: '候补', reg_rejected: '已拒绝',
+  reg_pending_note: '⏳ 参赛费尚未确认，管理员确认后批准。',
+  reg_approved_note: '✅ 参赛已确认，请查看赛季说明。',
+  reg_waitlist_note: '⏳ 您已在候补名单，有空位时会通知您。',
+  reg_rejected_note: '⛔ 报名被拒绝，详情请联系管理员。',
+  season_edit: '修改赛季', season_delete: '删除赛季', season_manage: '报名管理',
+  season_open_now: '开放招募', season_open_confirm: '按下即开始招募',
+  season_delete_confirm: '再按一次即删除', season_deleted: '赛季已删除',
+  season_open_done: '已开放招募 · 会员现在可以报名',
+  season_reg_updated: '报名状态已更改',
+  season_add_participant: '直接添加参赛者', season_confirm_participation: '确认参赛',
+  season_paid_yes: '已缴费', season_paid_no: '未缴费',
+  season_seed: '种子/积分', season_member: '会员', season_guest: '嘉宾',
+  season_no_regs: '暂无报名。',
+  season_name: '赛季名称', season_divs: '开设组别', season_start: '开始日', season_end: '结束日',
+  season_status: '状态', season_save: '保存', season_back: '← 返回',
+  season_saved: '已保存', season_created: '已创建新赛季',
+  season_enter_name: '请输入姓名'
+});
+Object.assign(I18N.es, {
+  add_season: '+ Nueva temporada',
+  st_open: 'Inscripción abierta', st_closed: 'Finalizada',
+  season_apply: 'Inscribirme', season_cancel_reg: 'Cancelar inscripción', season_my_reg: 'Mi inscripción',
+  season_division: 'División', season_partner: 'Compañero (opcional)', season_memo: 'Un comentario (opcional)',
+  season_fee: 'Cuota', season_capacity: 'Aforo', season_notice: 'Info · Reglas',
+  season_participants: 'Participantes', season_tap: 'Toca para ver y solicitar',
+  season_soon_note: 'Próxima apertura (se puede solicitar cuando el administrador la abra)',
+  season_in_progress: 'Temporada en curso. La inscripción está cerrada.',
+  season_ended: 'Temporada finalizada.',
+  season_full: 'Aforo completo',
+  season_login_needed: 'Inicia sesión para inscribirte.',
+  season_applied: 'Solicitud enviada · el administrador confirma al verificar la cuota',
+  season_cancelled: 'Inscripción cancelada',
+  season_already: 'Ya te has inscrito en esta temporada.',
+  season_pending: 'Pendiente',
+  reg_pending: 'Pendiente', reg_approved: 'Confirmada', reg_waitlist: 'En espera', reg_rejected: 'Rechazada',
+  reg_pending_note: '⏳ La cuota aún no está verificada. El administrador la confirma.',
+  reg_approved_note: '✅ Tu inscripción está confirmada. Revisa la info de la temporada.',
+  reg_waitlist_note: '⏳ Estás en lista de espera. Te avisaremos cuando haya plaza.',
+  reg_rejected_note: '⛔ La inscripción fue rechazada. Consulta con el administrador.',
+  season_edit: 'Editar temporada', season_delete: 'Eliminar temporada', season_manage: 'Gestionar inscripciones',
+  season_open_now: 'Abrir inscripción', season_open_confirm: 'pulsa para abrir la inscripción',
+  season_delete_confirm: 'Pulsa otra vez para eliminar', season_deleted: 'Temporada eliminada',
+  season_open_done: 'Inscripción abierta · los socios ya pueden solicitarla',
+  season_reg_updated: 'Estado de la inscripción actualizado',
+  season_add_participant: 'Añadir participante', season_confirm_participation: 'Confirmar participación',
+  season_paid_yes: 'Cuota pagada', season_paid_no: 'Sin pagar',
+  season_seed: 'Sembrado/Puntos', season_member: 'Socio', season_guest: 'Invitado',
+  season_no_regs: 'Aún no hay inscripciones.',
+  season_name: 'Nombre', season_divs: 'Divisiones', season_start: 'Inicio', season_end: 'Fin',
+  season_status: 'Estado', season_save: 'Guardar', season_back: '← Volver',
+  season_saved: 'Guardado', season_created: 'Temporada creada',
+  season_enter_name: 'Escribe un nombre'
+});
+
 let currentLang = localStorage.getItem('kpa3_lang') || 'ko';
 function t(key) { return (I18N[currentLang] && I18N[currentLang][key]) || I18N.ko[key] || key; }
 function tl(ko, en, zh, es) {
@@ -1574,7 +1746,9 @@ function trAmenity(a) {
 function trStatus(st) {
   if (st === '진행 중') return t('st_live');
   if (st === '사전 모집') return t('st_pre');
+  if (st === '모집 중') return t('st_open');
   if (st === '예정') return t('st_soon');
+  if (st === '종료') return t('st_closed');
   return st;
 }
 function trRole(r) {
@@ -1654,6 +1828,150 @@ const DEFAULT_LEAGUES = [
   { id: 'l2', title: { ko: 'K-Padel Arena League KP 시즌 2', en: 'K-Padel Arena League KP Season 2', zh: 'K-Padel Arena League KP 第2赛季', es: 'K-Padel Arena League KP Temporada 2' }, period: '2027.01.10 - 03.31', divisions: 'Bronze · Silver · Gold+ · Masters', teams: 18, status: '사전 모집' },
   { id: 'l3', title: { ko: 'K-Padel Arena League KP 시즌 3', en: 'K-Padel Arena League KP Season 3', zh: 'K-Padel Arena League KP 第3赛季', es: 'K-Padel Arena League KP Temporada 3' }, period: '2027.04.05 - 06.30', divisions: 'Open All Divisions', teams: 0, status: '예정' }
 ];
+
+const SEASON_STATUS_ORDER = ['예정', '사전 모집', '모집 중', '진행 중', '종료'];
+const SEASON_REG_STATUSES = ['pending', 'approved', 'waitlist', 'rejected'];
+
+const DEFAULT_SEASONS = [
+  {
+    id: 'l1',
+    title: { ko: 'K-Padel Arena League KP 시즌 1', en: 'K-Padel Arena League KP Season 1', zh: 'K-Padel Arena League KP 第1赛季', es: 'K-Padel Arena League KP Temporada 1' },
+    status: '진행 중', startDate: '2026-10-01', endDate: '2026-12-31',
+    divisions: ['Bronze', 'Silver', 'Gold+'], baseTeams: 24, capacity: 24, entryFee: '50,000원',
+    notice: {
+      ko: '매주 화·목 저녁 라운드로 진행되는 KP 아레나 레벨전입니다. 참가비 확인 후 관리자가 승인 확정합니다.',
+      en: 'KP Arena level league played on Tuesday and Thursday evenings. The admin confirms your entry once the fee is verified.',
+      zh: '每周二、周四晚进行的 KP 等级联赛。参赛费确认后由管理员批准。',
+      es: 'Liga por nivel KP, martes y jueves por la noche. El administrador confirma al verificar la cuota.'
+    },
+    registrations: []
+  },
+  {
+    id: 'l2',
+    title: { ko: 'K-Padel Arena League KP 시즌 2', en: 'K-Padel Arena League KP Season 2', zh: 'K-Padel Arena League KP 第2赛季', es: 'K-Padel Arena League KP Temporada 2' },
+    status: '사전 모집', startDate: '2027-01-10', endDate: '2027-03-31',
+    divisions: ['Bronze', 'Silver', 'Gold+', 'Masters'], baseTeams: 18, capacity: 32, entryFee: '50,000원',
+    notice: {
+      ko: 'KP 시즌 2 사전 모집 중입니다. 부문을 고르고 파트너 이름을 적어 신청해 주세요. 참가비 납부가 확인되면 관리자가 승인 확정합니다.',
+      en: 'Season 2 is open for pre-registration. Pick a division, add your partner if you have one, and apply. The admin confirms once the entry fee is verified.',
+      zh: '第2赛季预报名中。请选择组别并填写搭档姓名后申请。参赛费确认后由管理员批准。',
+      es: 'La Temporada 2 está en preinscripción. Elige división, añade tu compañero y solicita. El administrador confirma al verificar la cuota.'
+    },
+    registrations: []
+  },
+  {
+    id: 'l3',
+    title: { ko: 'K-Padel Arena League KP 시즌 3', en: 'K-Padel Arena League KP Season 3', zh: 'K-Padel Arena League KP 第3赛季', es: 'K-Padel Arena League KP Temporada 3' },
+    status: '예정', startDate: '2027-04-05', endDate: '2027-06-30',
+    divisions: ['Open'], baseTeams: 0, capacity: 32, entryFee: '50,000원',
+    notice: {
+      ko: 'KP 시즌 3은 2027년 4월에 시작합니다. 관리자가 모집을 열면 이 화면에서 바로 신청할 수 있습니다.',
+      en: 'Season 3 starts in April 2027. Once the admin opens registration you can apply right here.',
+      zh: '第3赛季将于2027年4月开始。管理员开放报名后即可在此申请。',
+      es: 'La Temporada 3 comienza en abril de 2027. Cuando el administrador abra la inscripción podrás solicitarla aquí.'
+    },
+    registrations: []
+  }
+];
+
+function seasonEsc(v) {
+  return String(v === null || v === undefined ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function seasonLangText(obj, lang) {
+  if (obj === null || obj === undefined) return '';
+  if (typeof obj === 'string') return obj;
+  const v = obj[lang];
+  if (v) return v;
+  if (obj.ko) return obj.ko;
+  if (obj.en) return obj.en;
+  const first = Object.values(obj).find(x => x);
+  return first || '';
+}
+function parseSeasonDivisions(div) {
+  if (Array.isArray(div)) return div.filter(Boolean);
+  const parts = String(div || '').split('·').map(x => x.trim()).filter(Boolean);
+  if (!parts.length) return ['Bronze', 'Silver', 'Gold+'];
+  if (parts.some(p => /open/i.test(p))) return ['Open'];
+  return parts;
+}
+function normalizeSeasonReg(r) {
+  const g = Object.assign({}, r || {});
+  g.id = g.id || ('r' + Date.now() + Math.random().toString(36).slice(2, 5));
+  g.name = String(g.name || '');
+  g.memberId = g.memberId || '';
+  g.division = g.division || '';
+  g.partner = g.partner || '';
+  g.memo = g.memo || '';
+  g.seed = g.seed || '';
+  g.status = SEASON_REG_STATUSES.indexOf(g.status) >= 0 ? g.status : 'pending';
+  g.paid = !!g.paid;
+  g.appliedAt = g.appliedAt || '';
+  g.decidedAt = g.decidedAt || '';
+  g.decidedBy = g.decidedBy || '';
+  return g;
+}
+function normalizeSeason(raw) {
+  const s = Object.assign({}, raw || {});
+  s.id = s.id || ('l' + Date.now() + Math.random().toString(36).slice(2, 5));
+  if (!s.title || typeof s.title !== 'object') {
+    const nm = String(s.title || 'K-Padel Arena League');
+    s.title = { ko: nm, en: nm, zh: nm, es: nm };
+  }
+  if (SEASON_STATUS_ORDER.indexOf(s.status) < 0) s.status = '예정';
+  const period = String(s.period || '');
+  const pm = period.match(/(\d{4})\.\s*(\d{2})\.\s*(\d{2})\s*[-~]\s*(\d{2})\.\s*(\d{2})/);
+  if (!s.startDate) s.startDate = pm ? `${pm[1]}-${pm[2]}-${pm[3]}` : seasonIsoDay(new Date());
+  if (!s.endDate) s.endDate = pm ? `${pm[1]}-${pm[4]}-${pm[5]}` : s.startDate;
+  s.period = period || (s.startDate.replace(/-/g, '.') + ' - ' + s.endDate.slice(5).replace('-', '.'));
+  s.divisions = parseSeasonDivisions(s.divisions);
+  s.baseTeams = Number.isFinite(Number(s.baseTeams)) ? Number(s.baseTeams) : 0;
+  s.capacity = Number(s.capacity) > 0 ? Number(s.capacity) : Math.max(16, s.baseTeams + 8);
+  s.entryFee = s.entryFee === undefined || s.entryFee === null ? '' : String(s.entryFee);
+  if (!s.notice || typeof s.notice !== 'object') {
+    const nt = String(s.notice || '');
+    s.notice = { ko: nt, en: nt, zh: nt, es: nt };
+  }
+  s.registrations = Array.isArray(s.registrations) ? s.registrations.map(normalizeSeasonReg) : [];
+  return s;
+}
+function seasonIsoDay(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function seasonIsoPlus(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return seasonIsoDay(d);
+}
+/* a season saved by the older build as kpa3_leagues_i18n keeps its id, name, status, period and team count */
+function seasonFromLegacy(l) {
+  const seed = DEFAULT_SEASONS.find(x => x.id === l.id) || {};
+  return normalizeSeason(Object.assign({}, seed, {
+    id: l.id || seed.id,
+    title: l.title || seed.title,
+    status: l.status || seed.status || '예정',
+    period: l.period || seed.period,
+    divisions: l.divisions !== undefined ? parseSeasonDivisions(l.divisions) : seed.divisions,
+    baseTeams: l.teams !== undefined ? (Number(l.teams) || 0) : seed.baseTeams,
+    registrations: seed.registrations || []
+  }));
+}
+function loadSeasons() {
+  let saved = null;
+  try {
+    const raw = localStorage.getItem('kpa3_seasons_v1');
+    saved = raw ? JSON.parse(raw) : null;
+  } catch (e) { saved = null; }
+  if (Array.isArray(saved) && saved.length) return saved.map(normalizeSeason);
+  const legacy = loadKey('kpa3_leagues_i18n', DEFAULT_LEAGUES);
+  const base = (Array.isArray(legacy) && legacy.length ? legacy : DEFAULT_LEAGUES);
+  return (legacy === null || !Array.isArray(legacy) || !legacy.length ? DEFAULT_SEASONS : base.map(seasonFromLegacy)).map(normalizeSeason);
+}
+function saveSeasons() {
+  seasons = seasons.map(normalizeSeason);
+  saveKey('kpa3_seasons_v1', seasons);
+}
 
 const DEFAULT_MEMBERS = [
   { id: 'u1', name: '김종민', gender: '남', kpLevel: '4.44', phone: '010-9192-1139', email: 'jongmin959@gmail.com', role: '최고관리자', status: '정상' },
@@ -1784,9 +2102,12 @@ function applyCloudData(data) {
   standings = loadKey('kpa3_standings_v2', DEFAULT_STANDINGS);
   branchStandings = loadKey('kpa3_branch_standings', {});
   notifs = loadKey('kpa3_notifs_i18n', DEFAULT_NOTIFS);
+  seasons = loadSeasons();
   const bd = document.getElementById('modalBackdrop');
   if (!bd || !bd.classList.contains('open')) {
     if (typeof render === 'function') render();
+  } else if (typeof refreshOpenSeasonModal === 'function') {
+    try { refreshOpenSeasonModal(); } catch (e) {}
   }
 }
 
@@ -1876,6 +2197,7 @@ function getBranchPhoto(b) {
 let matches = loadKey('kpa3_matches_i18n', DEFAULT_MATCHES);
 let bookings = loadKey('kpa3_bookings', DEFAULT_BOOKINGS);
 let leagues = loadKey('kpa3_leagues_i18n', DEFAULT_LEAGUES);
+let seasons = loadSeasons();
 let members = loadKey('kpa3_members_v2', DEFAULT_MEMBERS);
 let pendingMembers = loadKey('kpa3_pending_v2', DEFAULT_PENDING);
 let kpLogs = loadKey('kpa3_kp_logs', DEFAULT_KP_LOGS);
@@ -2186,6 +2508,8 @@ function closeModal() {
   const bar = document.getElementById('staticApprovalBar');
   if (bar) bar.style.display = 'none';
   document.getElementById('modalBackdrop').classList.remove('open');
+  openSeasonId = null;
+  seasonDetailTab = 'info';
 }
 document.getElementById('modalBackdrop').addEventListener('click', (e) => {
   if (e.target.id === 'modalBackdrop') closeModal();
@@ -2766,21 +3090,9 @@ function renderLeague() {
 
       <div class="lg-sec" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <div class="card-title">${t('kp_seasons')}</div>
-        ${isAdminMode ? `<button class="btn btn-orange btn-sm" onclick="openCreateLeagueModal()">${t('add_season')}</button>` : ''}
+        ${canManageSeason() ? `<button class="btn btn-orange btn-sm" onclick="openCreateSeasonModal()">${t('add_season')}</button>` : ''}
       </div>
-      ${leagues.map(l => `
-        <div class="card">
-          <div class="card-title-row">
-            <span class="tag tag-league">${trStatus(l.status)}</span>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span class="muted mono">${l.period}</span>
-              ${isAdminMode ? `<button class="btn btn-danger btn-sm" onclick="deleteLeague('${l.id}')">${t('del')}</button>` : ''}
-            </div>
-          </div>
-          <div class="card-title">${trTitle(l)}</div>
-          <div class="muted" style="margin-top:4px;">${l.divisions} · ${l.teams}${t('teams_unit')}</div>
-        </div>
-      `).join('')}
+      ${seasonCardsHtml()}
     ` : `
       <div class="card">
         <div class="card-title-row">
@@ -3350,12 +3662,6 @@ window.deleteMatch = (mid) => {
   matches = matches.filter(m => m.id !== mid);
   saveKey('kpa3_matches_i18n', matches);
   closeModal(); showToast('✓'); render();
-};
-window.deleteLeague = (lid) => {
-  if (!isAdminMode) return;
-  leagues = leagues.filter(l => l.id !== lid);
-  saveKey('kpa3_leagues_i18n', leagues);
-  showToast('✓'); render();
 };
 window.setScheduleFilter = (f) => { scheduleFilter = f; render(); };
 window.setAdminSearch = (v) => { adminSearch = v; render(); };
@@ -6118,28 +6424,703 @@ window.openTourneyModal = () => {
   `);
 };
 
-window.openCreateLeagueModal = () => {
-  const nextNum = leagues.length + 1;
+/* ============================================================
+   KP 시즌별 리그 · 시즌 참가 신청 / 관리자 관리
+   ─ 시즌 상태 흐름: 예정 → 사전 모집 → 모집 중 → 진행 중 → 종료
+   ─ 회원: 부문 선택 · 파트너 · 한마디 → 참가 신청 (승인 대기)
+   ─ 관리자: 참가비 확인 후 승인 확정 · 대기 · 반려 · 직접 추가 · 시즌 편집
+   ─ 상태 변경은 해당 신청자에게만 알림(notifications)으로 발송
+   ============================================================ */
+var openSeasonId = null;
+var seasonDetailTab = 'info';
+var pendingSeasonId = '';
+let seasonEditDivs = [];
+let seasonNewDivs = ['Bronze', 'Silver', 'Gold+'];
+
+const SEASON_APPLY_STATUSES = ['사전 모집', '모집 중'];
+const SEASON_DIVISION_POOL = ['Bronze', 'Silver', 'Gold+', 'Masters', 'Open'];
+function getSeason(sid) { return seasons.find(s => s.id === sid) || null; }
+function seasonPeriodText(s) {
+  if (!s.startDate || !s.endDate) return s.period || '';
+  return s.startDate.replace(/-/g, '.') + ' - ' + s.endDate.slice(5).replace('-', '.');
+}
+function seasonDivisionsText(s) { return (s.divisions || []).join(' · '); }
+function seasonFeeText(s) { return s.entryFee ? String(s.entryFee) : tl('무료', 'Free', '免费', 'Gratis'); }
+function seasonApprovedCount(s) { return (s.registrations || []).filter(r => r.status === 'approved').length; }
+function seasonPendingCount(s) { return (s.registrations || []).filter(r => r.status === 'pending').length; }
+function seasonTeams(s) { return (Number(s.baseTeams) || 0) + seasonApprovedCount(s); }
+function seasonIsFull(s) { return Number(s.capacity) > 0 && seasonTeams(s) >= Number(s.capacity); }
+function canApplySeason(s) { return SEASON_APPLY_STATUSES.indexOf(s.status) >= 0 && !seasonIsFull(s); }
+function canManageSeason() {
+  const cur = members.find(m => m.name === currentUserName);
+  return !!(isAdminMode && cur && (cur.role === '최고관리자' || cur.role === '운영자'));
+}
+function currentSeasonMember() { return members.find(m => m.name === currentUserName) || null; }
+function mySeasonReg(s) {
+  if (!currentUserName || !s) return null;
+  const mb = currentSeasonMember();
+  return (s.registrations || []).find(r => (mb && r.memberId && r.memberId === mb.id) || r.name === currentUserName) || null;
+}
+function regStatusLabel(st) {
+  if (st === 'approved') return t('reg_approved');
+  if (st === 'waitlist') return t('reg_waitlist');
+  if (st === 'rejected') return t('reg_rejected');
+  return t('reg_pending');
+}
+function regStatusIcon(st) {
+  if (st === 'approved') return '✅ ';
+  if (st === 'waitlist') return '⏳ ';
+  if (st === 'rejected') return '⛔ ';
+  return '⏳ ';
+}
+function regBadgeClass(st) {
+  if (st === 'approved') return 'reg-approved';
+  if (st === 'waitlist') return 'reg-waitlist';
+  if (st === 'rejected') return 'reg-rejected';
+  return 'reg-pending';
+}
+function seasonStatusTag(st) {
+  if (st === '진행 중') return 'tag-recruiting';
+  if (st === '사전 모집' || st === '모집 중') return 'tag-league';
+  if (st === '종료') return 'tag-cancelled';
+  return 'tag-neutral';
+}
+function seasonCardClass(st) {
+  if (st === '진행 중') return 'is-live';
+  if (st === '예정' || st === '종료') return 'is-soon';
+  return '';
+}
+
+/* ---------------- 시즌 카드 목록 ---------------- */
+function seasonCardsHtml() {
+  const admin = canManageSeason();
+  return seasons.map(s => {
+    const mine = mySeasonReg(s);
+    const cnt = seasonTeams(s);
+    const full = seasonIsFull(s);
+    return `
+      <div class="card season-card ${seasonCardClass(s.status)}" onclick="openSeasonDetail('${s.id}')">
+        <div class="card-title-row">
+          <span class="tag ${seasonStatusTag(s.status)}">${trStatus(s.status)}</span>
+          <span class="muted mono" style="font-size:11.5px;">${seasonPeriodText(s)}</span>
+        </div>
+        <div class="card-title">${seasonEsc(trTitle(s))}</div>
+        <div class="season-meta">
+          <span class="muted">${seasonDivisionsText(s)} · ${cnt}${t('teams_unit')} / ${s.capacity}${t('teams_unit')}</span>
+          <span class="season-mini">· ${t('season_fee')} ${seasonEsc(seasonFeeText(s))}</span>
+          ${full ? `<span class="reg-badge reg-rejected">${t('season_full')}</span>` : ''}
+          ${admin && seasonPendingCount(s) ? `<span class="reg-badge reg-pending">⏳ ${t('reg_pending')} ${seasonPendingCount(s)}</span>` : ''}
+          ${mine ? `<span class="reg-badge ${regBadgeClass(mine.status)}">${regStatusIcon(mine.status)}${regStatusLabel(mine.status)}</span>` : ''}
+        </div>
+        <div class="season-hint">${t('season_tap')} ›</div>
+        ${admin && s.status === '예정' ? `<button class="btn btn-orange btn-sm" style="width:100%;margin-top:8px;" onclick="event.stopPropagation();openSeasonNow('${s.id}')">🔓 ${t('season_open_now')}</button>` : ''}
+      </div>`;
+  }).join('');
+}
+
+/* ---------------- 시즌 상세 시트 ---------------- */
+function openSeasonDetail(sid) {
+  const s = getSeason(sid);
+  if (!s) return;
+  openSeasonId = sid;
+  seasonDetailTab = 'info';
+  openModal(seasonDetailHtml(s));
+  const sheet = document.getElementById('modalSheet');
+  if (sheet) sheet.scrollTop = 0;
+}
+function seasonDetailHtml(s) {
+  const admin = canManageSeason();
+  const mine = mySeasonReg(s);
+  const regs = s.registrations || [];
+  const approved = regs.filter(r => r.status === 'approved');
+  const pending = regs.filter(r => r.status === 'pending');
+  const cnt = seasonTeams(s);
+  const full = seasonIsFull(s);
+  const notice = seasonLangText(s.notice, currentLang);
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+      <div style="min-width:0;">
+        <span class="tag ${seasonStatusTag(s.status)}">${trStatus(s.status)}</span>
+        <h3 style="margin:8px 0 2px;font-size:18px;">${seasonEsc(trTitle(s))}</h3>
+        <div class="muted mono" style="font-size:11.5px;">${seasonPeriodText(s)}</div>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="closeModal()">${t('close')}</button>
+    </div>
+
+    <div class="card" style="margin-top:12px;">
+      <div class="season-row"><span class="season-mini">${t('season_divs')}</span><span style="font-weight:700;">${seasonDivisionsText(s)}</span></div>
+      <div class="season-row"><span class="season-mini">${t('season_fee')}</span><span style="font-weight:800;color:var(--peach);">💰 ${seasonEsc(seasonFeeText(s))}</span></div>
+      <div class="season-row"><span class="season-mini">${t('season_capacity')}</span><span class="mono">${cnt} / ${s.capacity}${t('teams_unit')}${full ? ` · <span style="color:#FCA5A5;">${t('season_full')}</span>` : ''}</span></div>
+      ${pending.length ? `<div class="season-row"><span class="season-mini">${t('reg_pending')}</span><span class="mono" style="color:#FCD34D;">${pending.length}${t('teams_unit')}</span></div>` : ''}
+      ${notice ? `<div style="padding-top:10px;"><div class="season-mini" style="margin-bottom:4px;">${t('season_notice')}</div><div style="font-size:12.5px;line-height:1.55;white-space:pre-wrap;">${seasonEsc(notice)}</div></div>` : ''}
+    </div>
+
+    ${admin ? adminSeasonBar(s) : ''}
+    ${seasonMyBlock(s, mine, full)}
+    ${seasonParticipantsBlock(s, approved, admin)}
+  `;
+}
+function adminSeasonBar(s) {
+  const openBtn = s.status === '예정'
+    ? `<button class="btn btn-orange btn-sm" style="width:100%;" onclick="openSeasonNow('${s.id}')">🔓 ${t('season_open_now')}<span style="font-weight:600;opacity:.75;font-size:10.5px;"> · ${t('season_open_confirm')}</span></button>`
+    : '';
+  return `
+    <div class="season-admin-box">
+      <div class="season-mini" style="font-weight:800;color:#C084FC;margin-bottom:8px;">🛡️ ${tl('관리자 전용', 'Admin only', '仅管理员', 'Solo administrador')}</div>
+      ${openBtn}
+      <div style="display:flex;gap:6px;${openBtn ? 'margin-top:6px;' : ''}">
+        <button class="btn btn-surface btn-sm" style="flex:1;" onclick="openSeasonEdit('${s.id}')">✏️ ${t('season_edit')}</button>
+        <button class="btn btn-surface btn-sm" style="flex:1;" onclick="openSeasonManage('${s.id}')">👥 ${t('season_manage')}</button>
+      </div>
+      <button class="btn btn-danger btn-sm" style="width:100%;margin-top:6px;" onclick="requestDeleteSeason('${s.id}')">🗑 ${pendingSeasonId === s.id ? t('season_delete_confirm') : t('season_delete')}</button>
+    </div>`;
+}
+function seasonMyBlock(s, mine, full) {
+  if (!currentUserName) {
+    return `<button class="btn btn-orange" style="width:100%;margin-top:12px;" onclick="closeModal();openLoginModal()">🔑 ${t('season_login_needed')}</button>`;
+  }
+  if (mine) {
+    const note = mine.status === 'approved' ? t('reg_approved_note')
+      : mine.status === 'waitlist' ? t('reg_waitlist_note')
+        : mine.status === 'rejected' ? t('reg_rejected_note') : t('reg_pending_note');
+    return `
+      <div class="card" style="margin-top:12px;border-color:${mine.status === 'approved' ? 'rgba(74,222,128,.42)' : 'rgba(251,191,36,.34)'};">
+        <div class="card-title-row">
+          <div class="card-title">${t('season_my_reg')}</div>
+          <span class="reg-badge ${regBadgeClass(mine.status)}">${regStatusIcon(mine.status)}${regStatusLabel(mine.status)}</span>
+        </div>
+        <div class="season-meta">
+          <span class="tag tag-neutral">${seasonEsc(mine.division || seasonDivisionsText(s))}</span>
+          ${mine.partner ? `<span class="season-mini">${t('season_partner')}: <strong>${seasonEsc(mine.partner)}</strong></span>` : ''}
+          ${mine.paid ? `<span class="season-mini" style="color:#4ADE80;">💰 ${t('season_paid_yes')}</span>` : ''}
+        </div>
+        ${mine.memo ? `<div class="muted" style="margin-top:6px;font-size:12px;">“${seasonEsc(mine.memo)}”</div>` : ''}
+        <div style="margin-top:8px;font-size:12px;line-height:1.5;color:${mine.status === 'approved' ? '#4ADE80' : 'var(--text-muted)'};">${note}</div>
+        <button class="btn btn-outline btn-sm" style="width:100%;margin-top:10px;" onclick="cancelSeasonRegistration('${s.id}','${mine.id}')">${t('season_cancel_reg')}</button>
+      </div>`;
+  }
+  if (canApplySeason(s)) {
+    return `
+      <div class="card" style="margin-top:12px;border-color:rgba(255,154,82,.35);">
+        <div class="card-title">${t('season_apply')}</div>
+        <label class="field-label">${t('season_division')}</label>
+        <select class="input" id="sapDiv">${(s.divisions || []).map(d => `<option value="${seasonEsc(d)}">${seasonEsc(d)}</option>`).join('')}</select>
+        <label class="field-label">${t('season_partner')}</label>
+        <input class="input" id="sapPartner" placeholder="${tl('함께 신청한 파트너 이름', 'Partner name', '搭档姓名', 'Nombre del compañero')}">
+        <label class="field-label">${t('season_memo')}</label>
+        <input class="input" id="sapMemo" placeholder="${tl('예: 주중 저녁 가능', 'e.g. weekday evenings', '例如：平日晚间', 'p. ej. noches entre semana')}">
+        <div class="muted" style="margin-top:10px;font-size:12px;line-height:1.5;">
+          💰 ${t('season_fee')} <strong style="color:var(--peach);">${seasonEsc(seasonFeeText(s))}</strong><br>
+          ${tl('신청하면 ‘승인 대기’가 되고, 참가비 납부 확인 후 관리자가 승인 확정합니다.', 'Applying puts you in “pending”; the admin confirms once the fee is verified.', '申请后为“待审批”，参赛费确认后由管理员批准。', 'Al solicitar quedas “pendiente”; el administrador confirma al verificar la cuota.')}
+        </div>
+        <button class="btn btn-orange" style="width:100%;margin-top:12px;" onclick="submitSeasonApply('${s.id}')">${t('season_apply')}</button>
+      </div>`;
+  }
+  const reason = s.status === '예정' ? t('season_soon_note')
+    : s.status === '종료' ? t('season_ended')
+      : full ? t('season_full') : t('season_in_progress');
+  return `
+    <div class="card" style="margin-top:12px;">
+      <div class="muted" style="text-align:center;padding:6px;font-size:12.5px;line-height:1.5;">${reason}</div>
+    </div>`;
+}
+function seasonParticipantsBlock(s, approved, admin) {
+  return `
+    <div class="card" style="margin-top:12px;">
+      <div class="card-title-row">
+        <div class="card-title">${t('season_participants')}</div>
+        <span class="muted mono" style="font-size:11.5px;">${approved.length}${t('teams_unit')} / ${s.capacity}${t('teams_unit')}</span>
+      </div>
+      ${approved.length ? approved.map(r => `
+        <div class="season-row">
+          <div style="min-width:0;">
+            <div style="font-weight:700;font-size:13px;">${seasonEsc(r.name)}${r.partner ? ` <span class="muted" style="font-size:11.5px;">&amp; ${seasonEsc(r.partner)}</span>` : ''}</div>
+            ${admin && (r.seed || r.paid) ? `<div class="muted mono" style="font-size:11px;">${r.seed ? 'seed ' + seasonEsc(r.seed) : ''}${r.seed && r.paid ? ' · ' : ''}${r.paid ? t('season_paid_yes') : t('season_paid_no')}</div>` : ''}
+          </div>
+          <span class="tag tag-neutral">${seasonEsc(r.division || '')}</span>
+        </div>`).join('') : `<div class="muted" style="text-align:center;padding:12px;font-size:12.5px;">${t('season_no_regs')}</div>`}
+    </div>`;
+}
+
+/* ---------------- 시즌 정보 수정 ---------------- */
+function seasonChipRow(kind) {
+  const sel = kind === 'new' ? seasonNewDivs : seasonEditDivs;
+  return SEASON_DIVISION_POOL.map(d => `<button class="chip ${sel.indexOf(d) >= 0 ? 'on' : ''}" onclick="toggleSeasonDivChip('${kind}','${d}')">${d}</button>`).join('');
+}
+window.toggleSeasonDivChip = (kind, d) => {
+  const arr = kind === 'new' ? seasonNewDivs : seasonEditDivs;
+  const i = arr.indexOf(d);
+  if (i >= 0) arr.splice(i, 1); else arr.push(d);
+  if (kind === 'new') seasonNewDivs = arr; else seasonEditDivs = arr;
+  const el = document.getElementById(kind === 'new' ? 'csDivs' : 'sedDivs');
+  if (el) el.innerHTML = seasonChipRow(kind);
+};
+function openSeasonEdit(sid) {
+  const s = getSeason(sid);
+  if (!s || !canManageSeason()) return;
+  openSeasonId = sid;
+  seasonDetailTab = 'edit';
+  seasonEditDivs = (s.divisions || []).slice();
+  openModal(`
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <h3 style="margin:0;">✏️ ${t('season_edit')}</h3>
+      <button class="btn btn-outline btn-sm" onclick="openSeasonDetail('${s.id}')">${t('close')}</button>
+    </div>
+    <label class="field-label">${t('season_name')}</label>
+    <input class="input" id="sedName" value="${seasonEsc(seasonLangText(s.title, currentLang))}">
+    <label class="field-label">${t('season_status')}</label>
+    <select class="input" id="sedStatus">${SEASON_STATUS_ORDER.map(st => `<option value="${st}" ${s.status === st ? 'selected' : ''}>${trStatus(st)}</option>`).join('')}</select>
+    <div style="display:flex;gap:8px;">
+      <div style="flex:1;min-width:0;"><label class="field-label">${t('season_start')}</label><input class="input" type="date" id="sedStart" value="${s.startDate}"></div>
+      <div style="flex:1;min-width:0;"><label class="field-label">${t('season_end')}</label><input class="input" type="date" id="sedEnd" value="${s.endDate}"></div>
+    </div>
+    <label class="field-label">${t('season_divs')}</label>
+    <div class="season-pick" id="sedDivs">${seasonChipRow('edit')}</div>
+    <div style="display:flex;gap:8px;">
+      <div style="flex:1;min-width:0;"><label class="field-label">${t('season_capacity')}</label><input class="input" type="number" min="0" id="sedCap" value="${s.capacity}"></div>
+      <div style="flex:1;min-width:0;"><label class="field-label">${t('season_fee')}</label><input class="input" id="sedFee" value="${seasonEsc(s.entryFee || '')}" placeholder="${tl('예: 50,000원 / 무료', 'e.g. 50,000 KRW / Free', '例如 50,000韩元 / 免费', 'p. ej. 50.000 KRW / Gratis')}"></div>
+    </div>
+    <label class="field-label">${t('season_notice')} · KO / EN / 中文 / ES</label>
+    <textarea class="input" id="sedNoticeKo" rows="2" style="margin-bottom:6px;" placeholder="한국어">${seasonEsc(s.notice.ko || '')}</textarea>
+    <textarea class="input" id="sedNoticeEn" rows="2" style="margin-bottom:6px;" placeholder="English">${seasonEsc(s.notice.en || '')}</textarea>
+    <textarea class="input" id="sedNoticeZh" rows="2" style="margin-bottom:6px;" placeholder="中文">${seasonEsc(s.notice.zh || '')}</textarea>
+    <textarea class="input" id="sedNoticeEs" rows="2" placeholder="Español">${seasonEsc(s.notice.es || '')}</textarea>
+    <div style="display:flex;gap:8px;margin-top:16px;">
+      <button class="btn btn-outline" style="flex:1;" onclick="openSeasonDetail('${s.id}')">${t('cancel')}</button>
+      <button class="btn btn-orange" style="flex:2;" onclick="saveSeasonEdit('${s.id}')">${t('season_save')}</button>
+    </div>
+  `);
+}
+window.saveSeasonEdit = (sid) => {
+  if (!canManageSeason()) return;
+  const s = getSeason(sid);
+  if (!s) return;
+  const name = (document.getElementById('sedName').value || '').trim();
+  if (!name) { showToast(t('season_enter_name')); return; }
+  const oldKo = seasonLangText(s.title, 'ko');
+  const nextTitle = Object.assign({}, s.title, { ko: name });
+  ['en', 'zh', 'es'].forEach(lng => {
+    const cur = s.title[lng];
+    if (!cur || cur === oldKo) nextTitle[lng] = name;
+  });
+  s.title = nextTitle;
+  const st = document.getElementById('sedStatus').value;
+  s.status = SEASON_STATUS_ORDER.indexOf(st) >= 0 ? st : s.status;
+  const start = document.getElementById('sedStart').value || s.startDate;
+  const end = document.getElementById('sedEnd').value || s.endDate;
+  s.startDate = start;
+  s.endDate = end;
+  s.period = start.replace(/-/g, '.') + ' - ' + end.slice(5).replace('-', '.');
+  s.divisions = seasonEditDivs.length ? seasonEditDivs.slice() : s.divisions;
+  const cap = Number(document.getElementById('sedCap').value);
+  s.capacity = cap > 0 ? cap : s.capacity;
+  s.entryFee = (document.getElementById('sedFee').value || '').trim();
+  s.notice = {
+    ko: document.getElementById('sedNoticeKo').value,
+    en: document.getElementById('sedNoticeEn').value,
+    zh: document.getElementById('sedNoticeZh').value,
+    es: document.getElementById('sedNoticeEs').value
+  };
+  saveSeasons();
+  showToast(t('season_saved') + ' ✓');
+  openSeasonDetail(sid);
+};
+
+/* ---------------- 참가자 관리 (관리자) ---------------- */
+function openSeasonManage(sid) {
+  const s = getSeason(sid);
+  if (!s || !canManageSeason()) return;
+  openSeasonId = sid;
+  seasonDetailTab = 'manage';
+  openModal(seasonManageHtml(s));
+  const sheet = document.getElementById('modalSheet');
+  if (sheet) sheet.scrollTop = 0;
+}
+function seasonManageHtml(s) {
+  const rank = { pending: 0, approved: 1, waitlist: 2, rejected: 3 };
+  const regs = (s.registrations || []).slice().sort((a, b) => (rank[a.status] - rank[b.status]) || String(a.appliedAt).localeCompare(String(b.appliedAt)));
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+      <div style="min-width:0;">
+        <div class="season-mini" style="font-weight:800;color:#C084FC;">🛡️ ${t('season_manage')}</div>
+        <h3 style="margin:6px 0 2px;font-size:16px;">${seasonEsc(trTitle(s))}</h3>
+        <div class="muted mono" style="font-size:11.5px;">${seasonPeriodText(s)} · ${seasonTeams(s)} / ${s.capacity}${t('teams_unit')}</div>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="openSeasonDetail('${s.id}')">${t('close')}</button>
+    </div>
+    <div class="muted" style="margin-top:8px;font-size:12px;line-height:1.5;">
+      ${tl('참가비를 확인한 뒤 ‘참가 확정’을 누르면 신청자에게 승인 확정 알림이 갑니다.', 'Check the fee, then press “Confirm entry” — the applicant gets a confirmation notification.', '核对参赛费后按“确认参赛”，申请人会收到批准通知。', 'Verifica la cuota y pulsa “Confirmar”: el solicitante recibe un aviso de confirmación.')}
+    </div>
+    <div style="margin-top:12px;">
+      ${regs.length ? regs.map(r => `
+        <div class="card" style="background:var(--surface-2);margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="min-width:0;">
+              <strong style="font-size:13.5px;">${seasonEsc(r.name)}</strong>
+              <span class="tag ${r.memberId ? 'tag-neutral' : 'tag-pending'}" style="margin-left:4px;">${r.memberId ? t('season_member') : t('season_guest')}</span>
+              <div class="muted mono" style="font-size:11px;margin-top:2px;">${seasonEsc(String(r.appliedAt).slice(0, 16).replace('T', ' '))}${r.partner ? ' · & ' + seasonEsc(r.partner) : ''}</div>
+            </div>
+            <span class="reg-badge ${regBadgeClass(r.status)}">${regStatusLabel(r.status)}</span>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:8px;">
+            <select class="input" style="padding:7px 26px 7px 8px;font-size:12px;flex:1;min-width:0;" onchange="updateSeasonReg('${s.id}','${r.id}','division',this.value)">
+              ${(s.divisions || []).map(d => `<option value="${seasonEsc(d)}" ${r.division === d ? 'selected' : ''}>${seasonEsc(d)}</option>`).join('')}
+            </select>
+            <input class="input" style="padding:7px 8px;font-size:12px;flex:1;min-width:0;" value="${seasonEsc(r.seed || '')}" placeholder="${t('season_seed')}" onchange="updateSeasonReg('${s.id}','${r.id}','seed',this.value)">
+            <input class="input" style="padding:7px 8px;font-size:12px;flex:1;min-width:0;" value="${seasonEsc(r.partner || '')}" placeholder="${t('season_partner')}" onchange="updateSeasonReg('${s.id}','${r.id}','partner',this.value)">
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center;">
+            <button class="chip ${r.paid ? 'on' : ''}" onclick="toggleSeasonRegPaid('${s.id}','${r.id}')">💰 ${r.paid ? t('season_paid_yes') : t('season_paid_no')}</button>
+            ${r.status === 'approved' ? '' : `<button class="btn btn-orange btn-sm" onclick="setSeasonRegStatus('${s.id}','${r.id}','approved')">✅ ${t('season_confirm_participation')}</button>`}
+            ${r.status === 'waitlist' ? '' : `<button class="btn btn-surface btn-sm" onclick="setSeasonRegStatus('${s.id}','${r.id}','waitlist')">${t('reg_waitlist')}</button>`}
+            ${r.status === 'rejected' ? '' : `<button class="btn btn-danger btn-sm" onclick="setSeasonRegStatus('${s.id}','${r.id}','rejected')">${t('reg_rejected')}</button>`}
+            <button class="btn btn-outline btn-sm" onclick="deleteSeasonReg('${s.id}','${r.id}')">🗑</button>
+          </div>
+          ${r.memo ? `<div class="muted" style="margin-top:6px;font-size:11.5px;">“${seasonEsc(r.memo)}”</div>` : ''}
+        </div>`).join('') : `<div class="muted" style="text-align:center;padding:14px;font-size:12.5px;">${t('season_no_regs')}</div>`}
+    </div>
+    <div class="season-admin-box">
+      <div class="season-mini" style="font-weight:800;margin-bottom:6px;">${t('season_add_participant')}</div>
+      <select class="input" id="saddWho">${members.map(m => `<option value="${seasonEsc(m.id || m.name)}">${seasonEsc(m.name)}${m.kpLevel ? ' · ' + seasonEsc(m.kpLevel) : ''}</option>`).join('')}<option value="__guest__">${tl('게스트 직접 입력', 'Guest (type a name)', '客串（手动输入）', 'Invitado (escribir nombre)')}</option></select>
+      <input class="input" id="saddGuest" placeholder="${tl('게스트 이름', 'Guest name', '客串姓名', 'Nombre del invitado')}" style="margin-top:6px;">
+      <select class="input" id="saddDiv" style="margin-top:6px;">${(s.divisions || []).map(d => `<option value="${seasonEsc(d)}">${seasonEsc(d)}</option>`).join('')}</select>
+      <button class="btn btn-orange" style="width:100%;margin-top:8px;" onclick="addSeasonReg('${s.id}')">+ ${t('season_add_participant')}</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px;">
+      <button class="btn btn-outline" style="flex:1;" onclick="openSeasonDetail('${s.id}')">${t('season_back')}</button>
+      <button class="btn btn-danger" style="flex:1;" onclick="requestDeleteSeason('${s.id}')">${pendingSeasonId === s.id ? t('season_delete_confirm') : t('season_delete')}</button>
+    </div>
+  `;
+}
+
+/* ---------------- 알림 ---------------- */
+function seasonTitleFor(s3) {
+  return { ko: seasonLangText(s3.title, 'ko'), en: seasonLangText(s3.title, 'en'), zh: seasonLangText(s3.title, 'zh'), es: seasonLangText(s3.title, 'es') };
+}
+function pushSeasonStatusNotif(s3, r, status) {
+  if (!r || !r.name) return;
+  const tt = seasonTitleFor(s3);
+  const dv = r.division || '';
+  const titles = {
+    approved: { ko: '🏆 시즌 참가 승인 확정', en: '🏆 Entry confirmed', zh: '🏆 参赛已确认', es: '🏆 Inscripción confirmada' },
+    rejected: { ko: '⛔ 시즌 참가 신청 반려', en: '⛔ Entry not accepted', zh: '⛔ 参赛申请被拒', es: '⛔ Solicitud rechazada' },
+    waitlist: { ko: '⏳ 시즌 대기 명단', en: '⏳ Waiting list', zh: '⏳ 候补名单', es: '⏳ Lista de espera' },
+    pending: { ko: '⏳ 시즌 승인 대기', en: '⏳ Entry pending', zh: '⏳ 等待审批', es: '⏳ Pendiente de aprobación' }
+  };
+  const bodies = {
+    approved: {
+      ko: `${tt.ko} · ${dv} 부문 참가가 승인 확정되었습니다. (참가비 확인 완료)`,
+      en: `${tt.en} · your ${dv} entry is confirmed (fee verified).`,
+      zh: `${tt.zh} · ${dv} 组参赛已确认（参赛费已核对）。`,
+      es: `${tt.es} · tu inscripción en ${dv} está confirmada (cuota verificada).`
+    },
+    rejected: {
+      ko: `${tt.ko} 참가 신청이 반려되었습니다. 자세한 내용은 관리자에게 문의해 주세요.`,
+      en: `Your ${tt.en} entry was not accepted. Please contact the admin for details.`,
+      zh: `${tt.zh} 参赛申请被拒，详情请联系管理员。`,
+      es: `Tu solicitud para ${tt.es} no fue aceptada. Consulta con el administrador.`
+    },
+    waitlist: {
+      ko: `${tt.ko} 참가 신청이 대기 명단으로 변경되었습니다.`,
+      en: `Your ${tt.en} entry is on the waiting list.`,
+      zh: `${tt.zh} 申请已转入候补名单。`,
+      es: `Tu solicitud para ${tt.es} está en lista de espera.`
+    },
+    pending: {
+      ko: `${tt.ko} 참가 신청이 승인 대기로 변경되었습니다. 참가비 확인 후 확정됩니다.`,
+      en: ` Your ${tt.en} entry is back to pending; it is confirmed once the fee is verified.`,
+      zh: `${tt.zh} 申请恢复为待审批，参赛费确认后批准。`,
+      es: `Tu solicitud para ${tt.es} vuelve a pendiente; se confirma al verificar la cuota.`
+    }
+  };
+  if (!titles[status] || !bodies[status]) return;
+  pushNotif({
+    audience: 'user',
+    targetUser: r.name,
+    targetMemberId: r.memberId || '',
+    action: { tab: 'league', seasonId: s3.id },
+    kind: 'season_' + status,
+    title: titles[status],
+    body: bodies[status]
+  });
+}
+function pushSeasonAdminNotif(s3, kind, reg) {
+  const tt = seasonTitleFor(s3);
+  const titles = {
+    apply: { ko: '새 시즌 참가 신청', en: 'New season entry', zh: '新的赛季报名', es: 'Nueva inscripción' },
+    cancel: { ko: '시즌 참가 신청 취소', en: 'Season entry cancelled', zh: '赛季报名已取消', es: 'Inscripción cancelada' }
+  };
+  const bodies = {
+    apply: {
+      ko: `${tt.ko} · ${reg.division || ''} 부문에 ${reg.name} 님이 참가 신청했습니다. 참가비 확인 후 승인 확정해 주세요.`,
+      en: `${reg.name} applied for ${tt.en} (${reg.division || ''}). Confirm after verifying the fee.`,
+      zh: `${reg.name} 申请参加 ${tt.zh}（${reg.division || ''}）。核对参赛费后请批准。`,
+      es: `${reg.name} solicitó ${tt.es} (${reg.division || ''}). Confirma al verificar la cuota.`
+    },
+    cancel: {
+      ko: `${tt.ko} · ${reg.name} 님이 참가 신청을 취소했습니다.`,
+      en: `${reg.name} cancelled the entry for ${tt.en}.`,
+      zh: `${reg.name} 取消了 ${tt.zh} 的报名。`,
+      es: `${reg.name} canceló la inscripción de ${tt.es}.`
+    }
+  };
+  pushNotif({
+    audience: 'admin',
+    action: { tab: 'league', seasonId: s3.id },
+    kind: 'season_' + kind,
+    title: titles[kind] || titles.apply,
+    body: bodies[kind] || bodies.apply
+  });
+}
+
+/* ---------------- 회원 동작 ---------------- */
+window.openSeasonDetail = openSeasonDetail;
+window.submitSeasonApply = (sid) => {
+  const s = getSeason(sid);
+  if (!s) return;
+  if (!currentUserName) {
+    closeModal();
+    showToast(t('season_login_needed'));
+    openLoginModal();
+    return;
+  }
+  if (!canApplySeason(s)) { showToast(seasonIsFull(s) ? t('season_full') : t('season_in_progress')); return; }
+  if (mySeasonReg(s)) { showToast(t('season_already')); return; }
+  const mb = currentSeasonMember();
+  const divEl = document.getElementById('sapDiv');
+  const division = divEl ? divEl.value : ((s.divisions || [])[0] || '');
+  const partner = (document.getElementById('sapPartner').value || '').trim();
+  const memo = (document.getElementById('sapMemo').value || '').trim();
+  const reg = normalizeSeasonReg({
+    id: 'r' + Date.now() + Math.random().toString(36).slice(2, 5),
+    memberId: mb ? mb.id : '',
+    name: currentUserName,
+    division,
+    partner,
+    memo,
+    status: 'pending',
+    paid: false,
+    appliedAt: new Date().toISOString()
+  });
+  s.registrations.push(reg);
+  saveSeasons();
+  pushSeasonAdminNotif(s, 'apply', reg);
+  showToast(t('season_applied'));
+  openSeasonDetail(sid);
+};
+window.cancelSeasonRegistration = (sid, rid) => {
+  const s = getSeason(sid);
+  if (!s) return;
+  const reg = (s.registrations || []).find(x => x.id === rid);
+  if (!reg) return;
+  const mb = currentSeasonMember();
+  const mine = !!currentUserName && ((mb && reg.memberId && reg.memberId === mb.id) || reg.name === currentUserName);
+  if (!mine && !canManageSeason()) return;
+  s.registrations = s.registrations.filter(x => x.id !== rid);
+  saveSeasons();
+  if (mine) pushSeasonAdminNotif(s, 'cancel', reg);
+  showToast(t('season_cancelled'));
+  if (openSeasonId === sid) openSeasonDetail(sid); else render();
+};
+
+/* ---------------- 관리자 동작 ---------------- */
+window.openSeasonManage = openSeasonManage;
+window.openSeasonEdit = openSeasonEdit;
+window.openSeasonNow = (sid) => {
+  if (!canManageSeason()) return;
+  const s = getSeason(sid);
+  if (!s) return;
+  s.status = (s.status === '예정' || s.status === '종료') ? '사전 모집' : '모집 중';
+  saveSeasons();
+  const tt = seasonTitleFor(s);
+  pushNotif({
+    audience: 'all',
+    action: { tab: 'league', seasonId: s.id },
+    kind: 'season_open',
+    title: { ko: '📣 시즌 모집 시작', en: '📣 Season registration open', zh: '📣 赛季报名开始', es: '📣 Inscripción abierta' },
+    body: {
+      ko: `${tt.ko} 참가 신청이 시작되었습니다. 부문을 골라 신청해 주세요. (참가비 ${seasonFeeText(s)})`,
+      en: `${tt.en} is now open for entries. Pick your division and apply. (Fee ${seasonFeeText(s)})`,
+      zh: `${tt.zh} 已开放报名。请选择组别后申请。（参赛费 ${seasonFeeText(s)}）`,
+      es: `${tt.es} ya acepta inscripciones. Elige tu división y solicita. (Cuota ${seasonFeeText(s)})`
+    }
+  });
+  showToast(t('season_open_done'));
+  if (openSeasonId === sid && document.getElementById('modalBackdrop').classList.contains('open')) openSeasonDetail(sid);
+  else render();
+};
+window.requestDeleteSeason = (sid) => {
+  if (!canManageSeason()) return;
+  if (pendingSeasonId === sid) {
+    seasons = seasons.filter(x => x.id !== sid);
+    saveSeasons();
+    pendingSeasonId = '';
+    closeModal();
+    render();
+    showToast(t('season_deleted'));
+    return;
+  }
+  pendingSeasonId = sid;
+  if (openSeasonId === sid && document.getElementById('modalBackdrop').classList.contains('open')) {
+    if (seasonDetailTab === 'manage') openSeasonManage(sid); else openSeasonDetail(sid);
+  } else {
+    openSeasonDetail(sid);
+  }
+  showToast(t('season_delete_confirm'));
+};
+window.setSeasonRegStatus = (sid, rid, status) => {
+  if (!canManageSeason()) return;
+  const s = getSeason(sid);
+  if (!s || SEASON_REG_STATUSES.indexOf(status) < 0) return;
+  const reg = (s.registrations || []).find(x => x.id === rid);
+  if (!reg) return;
+  if (reg.status === status) { showToast(t('season_reg_updated') + ' ✓'); return; }
+  reg.status = status;
+  reg.decidedAt = new Date().toISOString();
+  reg.decidedBy = currentUserName;
+  if (status === 'approved') reg.paid = true;
+  saveSeasons();
+  pushSeasonStatusNotif(s, reg, status);
+  showToast(t('season_reg_updated') + ' ✓');
+  openSeasonManage(sid);
+};
+window.toggleSeasonRegPaid = (sid, rid) => {
+  if (!canManageSeason()) return;
+  const s = getSeason(sid);
+  const reg = s && (s.registrations || []).find(x => x.id === rid);
+  if (!reg) return;
+  reg.paid = !reg.paid;
+  saveSeasons();
+  openSeasonManage(sid);
+};
+window.updateSeasonReg = (sid, rid, field, value) => {
+  if (!canManageSeason()) return;
+  const s = getSeason(sid);
+  const reg = s && (s.registrations || []).find(x => x.id === rid);
+  if (!reg) return;
+  if (field === 'division') reg.division = String(value || '');
+  else if (field === 'seed') reg.seed = String(value || '').slice(0, 12);
+  else if (field === 'partner') reg.partner = String(value || '').slice(0, 40);
+  saveSeasons();
+  showToast('✓');
+};
+window.deleteSeasonReg = (sid, rid) => {
+  if (!canManageSeason()) return;
+  const s = getSeason(sid);
+  if (!s) return;
+  s.registrations = (s.registrations || []).filter(x => x.id !== rid);
+  saveSeasons();
+  openSeasonManage(sid);
+  showToast('✓');
+};
+window.addSeasonReg = (sid) => {
+  if (!canManageSeason()) return;
+  const s = getSeason(sid);
+  if (!s) return;
+  const who = document.getElementById('saddWho').value;
+  const guest = (document.getElementById('saddGuest').value || '').trim();
+  const div = document.getElementById('saddDiv').value;
+  let mb = null;
+  let name = guest;
+  if (who !== '__guest__') {
+    mb = members.find(m => String(m.id) === who || m.name === who) || null;
+    name = mb ? mb.name : '';
+  }
+  if (!name) { showToast(t('season_enter_name')); return; }
+  if ((s.registrations || []).some(r => (mb && r.memberId && r.memberId === mb.id) || r.name === name)) {
+    showToast(t('season_already'));
+    return;
+  }
+  const reg = normalizeSeasonReg({
+    id: 'r' + Date.now() + Math.random().toString(36).slice(2, 5),
+    memberId: mb ? mb.id : '',
+    name,
+    division: div,
+    status: 'approved',
+    paid: true,
+    appliedAt: new Date().toISOString(),
+    decidedAt: new Date().toISOString(),
+    decidedBy: currentUserName
+  });
+  s.registrations.push(reg);
+  saveSeasons();
+  if (mb) pushSeasonStatusNotif(s, reg, 'approved');
+  openSeasonManage(sid);
+  showToast('✓');
+};
+
+/* ---------------- 새 시즌 ---------------- */
+window.openCreateSeasonModal = () => {
+  if (!canManageSeason()) return;
+  openSeasonId = null;
+  seasonDetailTab = 'info';
+  seasonNewDivs = ['Bronze', 'Silver', 'Gold+'];
+  const nextNum = seasons.length + 1;
   openModal(`
     <h3 style="margin:0 0 8px;">${t('add_season')}</h3>
-    <label class="field-label">Name</label>
-    <input class="input" id="clName" value="K-Padel Arena League KP Season ${nextNum}">
-    <label class="field-label">Period</label>
-    <input class="input" id="clPeriod" value="2027.07.01 - 09.30">
+    <label class="field-label">${t('season_name')}</label>
+    <input class="input" id="csName" value="K-Padel Arena League KP Season ${nextNum}">
+    <div style="display:flex;gap:8px;">
+      <div style="flex:1;min-width:0;"><label class="field-label">${t('season_start')}</label><input class="input" type="date" id="csStart" value="${seasonIsoPlus(60)}"></div>
+      <div style="flex:1;min-width:0;"><label class="field-label">${t('season_end')}</label><input class="input" type="date" id="csEnd" value="${seasonIsoPlus(150)}"></div>
+    </div>
+    <label class="field-label">${t('season_divs')}</label>
+    <div class="season-pick" id="csDivs">${seasonChipRow('new')}</div>
+    <div style="display:flex;gap:8px;">
+      <div style="flex:1;min-width:0;"><label class="field-label">${t('season_capacity')}</label><input class="input" type="number" min="0" id="csCap" value="32"></div>
+      <div style="flex:1;min-width:0;"><label class="field-label">${t('season_fee')}</label><input class="input" id="csFee" value="" placeholder="${tl('예: 50,000원 / 무료', 'e.g. 50,000 KRW / Free', '例如 50,000韩元 / 免费', 'p. ej. 50.000 KRW / Gratis')}"></div>
+    </div>
+    <label class="field-label">${t('season_status')}</label>
+    <select class="input" id="csStatus">${SEASON_STATUS_ORDER.map(st => `<option value="${st}" ${st === '사전 모집' ? 'selected' : ''}>${trStatus(st)}</option>`).join('')}</select>
     <div style="display:flex;gap:8px;margin-top:16px;">
       <button class="btn btn-outline" style="flex:1;" onclick="closeModal()">${t('cancel')}</button>
-      <button class="btn btn-orange" style="flex:2;" onclick="submitCreateLeague()">OK</button>
+      <button class="btn btn-orange" style="flex:2;" onclick="submitCreateSeason()">${t('season_save')}</button>
     </div>
   `);
 };
-
-window.submitCreateLeague = () => {
-  const name = document.getElementById('clName').value.trim();
-  if (!name) return;
-  leagues.push({ id: 'l'+Date.now(), title: name, period: document.getElementById('clPeriod').value, divisions: 'Bronze · Silver · Gold+', teams: 0, status: '사전 모집' });
-  saveKey('kpa3_leagues_i18n', leagues);
-  closeModal(); render();
+window.submitCreateSeason = () => {
+  if (!canManageSeason()) return;
+  const name = (document.getElementById('csName').value || '').trim();
+  if (!name) { showToast(t('season_enter_name')); return; }
+  const start = document.getElementById('csStart').value || seasonIsoPlus(60);
+  const end = document.getElementById('csEnd').value || start;
+  const status = document.getElementById('csStatus').value || '사전 모집';
+  const cap = Number(document.getElementById('csCap').value) || 32;
+  const fee = (document.getElementById('csFee').value || '').trim();
+  const divs = seasonNewDivs.length ? seasonNewDivs.slice() : ['Open'];
+  const s = normalizeSeason({
+    id: 'l' + Date.now(),
+    title: { ko: name, en: name, zh: name, es: name },
+    status,
+    startDate: start,
+    endDate: end,
+    divisions: divs,
+    baseTeams: 0,
+    capacity: cap,
+    entryFee: fee,
+    notice: { ko: '', en: '', zh: '', es: '' },
+    registrations: []
+  });
+  seasons.push(s);
+  saveSeasons();
+  showToast(t('season_created') + ' ✓');
+  render();
+  openSeasonDetail(s.id);
 };
+
+/* state saved by another device lands here: keep an open season sheet current */
+function refreshOpenSeasonModal() {
+  if (!openSeasonId) return;
+  if (seasonDetailTab !== 'info') return;
+  const bd = document.getElementById('modalBackdrop');
+  if (!bd || !bd.classList.contains('open')) return;
+  const ae = document.activeElement;
+  if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
+  if (document.getElementById('sapDiv') || document.getElementById('sapPartner') || document.getElementById('saddWho')) return;
+  if (!seasons.some(x => x.id === openSeasonId)) { openSeasonId = null; return; }
+  openSeasonDetail(openSeasonId);
+}
+
 
 window.openAddKpLogModal = () => {
   openModal(`
@@ -6631,7 +7612,7 @@ document.getElementById('branchSelect').addEventListener('change', (e) => {
   render();
 });
 
-function pushNotif({ audience = 'all', targetUser = '', action = { tab: 'matches' }, title, body, kind = '', matchId = '' }) {
+function pushNotif({ audience = 'all', targetUser = '', targetMemberId = '', action = { tab: 'matches' }, title, body, kind = '', matchId = '' }) {
   const tObj = typeof title === 'string' ? { ko: title, en: title, zh: title, es: title } : title;
   const bObj = typeof body === 'string' ? { ko: body, en: body, zh: body, es: body } : body;
   const now = new Date();
@@ -6640,6 +7621,7 @@ function pushNotif({ audience = 'all', targetUser = '', action = { tab: 'matches
     id: 'n_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
     audience,
     targetUser,
+    targetMemberId,
     kind,
     matchId,
     unread: true,
@@ -6770,6 +7752,9 @@ window.handleNotifClick = (nid) => {
   render();
   if (act.matchId) {
     setTimeout(() => openMatchDetail(act.matchId), 40);
+  }
+  if (act.seasonId) {
+    setTimeout(() => openSeasonDetail(act.seasonId), 40);
   }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 };
