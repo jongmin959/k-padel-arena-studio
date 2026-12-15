@@ -1831,6 +1831,8 @@ const DEFAULT_LEAGUES = [
 
 const SEASON_STATUS_ORDER = ['예정', '사전 모집', '모집 중', '진행 중', '종료'];
 const SEASON_REG_STATUSES = ['pending', 'approved', 'waitlist', 'rejected'];
+/* a cancelled entry keeps its key: the shared row is merged, so a key cannot be deleted */
+const SEASON_REG_STORED = SEASON_REG_STATUSES.concat(['cancelled']);
 
 const DEFAULT_SEASONS = [
   {
@@ -1899,13 +1901,14 @@ function parseSeasonDivisions(div) {
 function normalizeSeasonReg(r) {
   const g = Object.assign({}, r || {});
   g.id = g.id || ('r' + Date.now() + Math.random().toString(36).slice(2, 5));
+  g.seasonId = g.seasonId || '';
   g.name = String(g.name || '');
   g.memberId = g.memberId || '';
   g.division = g.division || '';
   g.partner = g.partner || '';
   g.memo = g.memo || '';
   g.seed = g.seed || '';
-  g.status = SEASON_REG_STATUSES.indexOf(g.status) >= 0 ? g.status : 'pending';
+  g.status = SEASON_REG_STORED.indexOf(g.status) >= 0 ? g.status : 'pending';
   g.paid = !!g.paid;
   g.appliedAt = g.appliedAt || '';
   g.decidedAt = g.decidedAt || '';
@@ -1957,20 +1960,76 @@ function seasonFromLegacy(l) {
     registrations: seed.registrations || []
   }));
 }
+/* every registration lives in its own saved key (kpa3_sreg_<id>), so two phones
+   applying or approving at the same time never overwrite each other's entry */
+const SEASON_REG_PREFIX = 'kpa3_sreg_';
+function seasonRegKey(id) { return SEASON_REG_PREFIX + id; }
+function loadSeasonRegs() {
+  const byId = {};
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || k.indexOf(SEASON_REG_PREFIX) !== 0) continue;
+      try {
+        const r = normalizeSeasonReg(JSON.parse(localStorage.getItem(k)));
+        if (!r.seasonId) continue;
+        (byId[r.seasonId] = byId[r.seasonId] || []).push(r);
+      } catch (e) {}
+    }
+  } catch (e) {}
+  return byId;
+}
+function attachSeasonRegs(list) {
+  const target = list || seasons || [];
+  const byId = loadSeasonRegs();
+  target.forEach(s => {
+    s.registrations = (byId[s.id] || []).filter(r => r.status !== 'cancelled');
+  });
+  return target;
+}
+function saveSeasonReg(reg) {
+  if (!reg || !reg.id || !reg.seasonId) return;
+  saveKey(seasonRegKey(reg.id), normalizeSeasonReg(reg));
+  attachSeasonRegs();
+}
 function loadSeasons() {
   let saved = null;
   try {
     const raw = localStorage.getItem('kpa3_seasons_v1');
     saved = raw ? JSON.parse(raw) : null;
   } catch (e) { saved = null; }
-  if (Array.isArray(saved) && saved.length) return saved.map(normalizeSeason);
-  const legacy = loadKey('kpa3_leagues_i18n', DEFAULT_LEAGUES);
-  const base = (Array.isArray(legacy) && legacy.length ? legacy : DEFAULT_LEAGUES);
-  return (legacy === null || !Array.isArray(legacy) || !legacy.length ? DEFAULT_SEASONS : base.map(seasonFromLegacy)).map(normalizeSeason);
+  let list;
+  if (Array.isArray(saved) && saved.length) {
+    list = saved.map(normalizeSeason);
+  } else {
+    const legacy = loadKey('kpa3_leagues_i18n', DEFAULT_LEAGUES);
+    list = (Array.isArray(legacy) && legacy.length ? legacy.map(seasonFromLegacy) : DEFAULT_SEASONS).map(normalizeSeason);
+  }
+  /* an older build kept registrations inside the season array — lift each into its own key once */
+  let lifted = false;
+  list.forEach(s => {
+    (s.registrations || []).forEach(r => {
+      const reg = normalizeSeasonReg(Object.assign({}, r, { seasonId: s.id }));
+      try {
+        if (!localStorage.getItem(seasonRegKey(reg.id))) {
+          localStorage.setItem(seasonRegKey(reg.id), JSON.stringify(reg));
+          lifted = true;
+        }
+      } catch (e) {}
+    });
+    s.registrations = [];
+  });
+  list = list.map(s => normalizeSeason(s));
+  if (lifted) saveKey('kpa3_seasons_v1', list);
+  return attachSeasonRegs(list);
 }
 function saveSeasons() {
-  seasons = seasons.map(normalizeSeason);
+  seasons.forEach(s => {
+    (s.registrations || []).forEach(r => { if (!r.seasonId) r.seasonId = s.id; });
+  });
+  seasons = seasons.map(s => normalizeSeason(Object.assign({}, s, { registrations: [] })));
   saveKey('kpa3_seasons_v1', seasons);
+  attachSeasonRegs();
 }
 
 const DEFAULT_MEMBERS = [
@@ -6893,6 +6952,7 @@ window.submitSeasonApply = (sid) => {
   const memo = (document.getElementById('sapMemo').value || '').trim();
   const reg = normalizeSeasonReg({
     id: 'r' + Date.now() + Math.random().toString(36).slice(2, 5),
+    seasonId: sid,
     memberId: mb ? mb.id : '',
     name: currentUserName,
     division,
@@ -6903,7 +6963,7 @@ window.submitSeasonApply = (sid) => {
     appliedAt: new Date().toISOString()
   });
   s.registrations.push(reg);
-  saveSeasons();
+  saveSeasonReg(reg);
   pushSeasonAdminNotif(s, 'apply', reg);
   showToast(t('season_applied'));
   openSeasonDetail(sid);
@@ -6916,8 +6976,12 @@ window.cancelSeasonRegistration = (sid, rid) => {
   const mb = currentSeasonMember();
   const mine = !!currentUserName && ((mb && reg.memberId && reg.memberId === mb.id) || reg.name === currentUserName);
   if (!mine && !canManageSeason()) return;
-  s.registrations = s.registrations.filter(x => x.id !== rid);
-  saveSeasons();
+  reg.status = 'cancelled';
+  reg.decidedAt = new Date().toISOString();
+  reg.decidedBy = currentUserName;
+  reg.seasonId = s.id;
+  saveSeasonReg(reg);
+  s.registrations = (s.registrations || []).filter(x => x.id !== rid);
   if (mine) pushSeasonAdminNotif(s, 'cancel', reg);
   showToast(t('season_cancelled'));
   if (openSeasonId === sid) openSeasonDetail(sid); else render();
@@ -6979,7 +7043,8 @@ window.setSeasonRegStatus = (sid, rid, status) => {
   reg.decidedAt = new Date().toISOString();
   reg.decidedBy = currentUserName;
   if (status === 'approved') reg.paid = true;
-  saveSeasons();
+  reg.seasonId = s.id;
+  saveSeasonReg(reg);
   pushSeasonStatusNotif(s, reg, status);
   showToast(t('season_reg_updated') + ' ✓');
   openSeasonManage(sid);
@@ -6990,7 +7055,8 @@ window.toggleSeasonRegPaid = (sid, rid) => {
   const reg = s && (s.registrations || []).find(x => x.id === rid);
   if (!reg) return;
   reg.paid = !reg.paid;
-  saveSeasons();
+  reg.seasonId = s.id;
+  saveSeasonReg(reg);
   openSeasonManage(sid);
 };
 window.updateSeasonReg = (sid, rid, field, value) => {
@@ -7001,15 +7067,23 @@ window.updateSeasonReg = (sid, rid, field, value) => {
   if (field === 'division') reg.division = String(value || '');
   else if (field === 'seed') reg.seed = String(value || '').slice(0, 12);
   else if (field === 'partner') reg.partner = String(value || '').slice(0, 40);
-  saveSeasons();
+  reg.seasonId = s.id;
+  saveSeasonReg(reg);
   showToast('✓');
 };
 window.deleteSeasonReg = (sid, rid) => {
   if (!canManageSeason()) return;
   const s = getSeason(sid);
   if (!s) return;
+  const gone = (s.registrations || []).find(x => x.id === rid);
+  if (gone) {
+    gone.status = 'cancelled';
+    gone.decidedAt = new Date().toISOString();
+    gone.decidedBy = currentUserName;
+    gone.seasonId = s.id;
+    saveSeasonReg(gone);
+  }
   s.registrations = (s.registrations || []).filter(x => x.id !== rid);
-  saveSeasons();
   openSeasonManage(sid);
   showToast('✓');
 };
@@ -7033,6 +7107,7 @@ window.addSeasonReg = (sid) => {
   }
   const reg = normalizeSeasonReg({
     id: 'r' + Date.now() + Math.random().toString(36).slice(2, 5),
+    seasonId: sid,
     memberId: mb ? mb.id : '',
     name,
     division: div,
@@ -7043,7 +7118,7 @@ window.addSeasonReg = (sid) => {
     decidedBy: currentUserName
   });
   s.registrations.push(reg);
-  saveSeasons();
+  saveSeasonReg(reg);
   if (mb) pushSeasonStatusNotif(s, reg, 'approved');
   openSeasonManage(sid);
   showToast('✓');
