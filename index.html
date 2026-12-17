@@ -1646,19 +1646,19 @@ Object.assign(I18N.es, {
 let currentLang = localStorage.getItem('kpa3_lang') || 'ko';
 /* ---- KP 아레나 리그: 정원(명) 단위 · 참가비 금액(관리자 선택/수정) · 토너먼트 관리자 전용 ---- */
 Object.assign(I18N.ko, {
-  people_unit: '명', cap_custom: '정원 직접 입력', fee_custom: '참가비 직접 입력 (원)',
+  people_unit: '명', people_unit_label: '명', cap_custom: '정원 직접 입력', fee_custom: '참가비 직접 입력 (원)',
   tourney_admin_only: '토너먼트 대회는 관리자만 개설·운영할 수 있습니다.'
 });
 Object.assign(I18N.en, {
-  people_unit: ' players', cap_custom: 'Custom capacity', fee_custom: 'Custom fee (KRW)',
+  people_unit: ' players', people_unit_label: 'players', cap_custom: 'Custom capacity', fee_custom: 'Custom fee (KRW)',
   tourney_admin_only: 'Only the admin can create and run a tournament.'
 });
 Object.assign(I18N.zh, {
-  people_unit: '人', cap_custom: '自定义名额', fee_custom: '自定义参赛费（韩元）',
+  people_unit: '人', people_unit_label: '人', cap_custom: '自定义名额', fee_custom: '自定义参赛费（韩元）',
   tourney_admin_only: '锦标赛仅管理员可以创建和运营。'
 });
 Object.assign(I18N.es, {
-  people_unit: ' pers.', cap_custom: 'Aforo manual', fee_custom: 'Cuota manual (KRW)',
+  people_unit: ' pers.', people_unit_label: 'jugadores', cap_custom: 'Aforo manual', fee_custom: 'Cuota manual (KRW)',
   tourney_admin_only: 'Solo el administrador puede crear y gestionar torneos.'
 });
 function t(key) { return (I18N[currentLang] && I18N[currentLang][key]) || I18N.ko[key] || key; }
@@ -7031,7 +7031,7 @@ function openSeasonEdit(sid) {
     </div>
     <label class="field-label">${t('season_divs')}</label>
     <div class="season-pick" id="sedDivs">${seasonChipRow('edit')}</div>
-    <label class="field-label">${t('season_capacity')} · ${t('people_unit')}</label>
+    <label class="field-label">${t('season_capacity')} (${t('people_unit_label')})</label>
     <div class="season-pick" id="sedCapPick">${seasonCapRow('edit')}</div>
     <div style="display:flex;gap:8px;">
       <div style="flex:1;min-width:0;"><label class="field-label">${t('cap_custom')}</label><input class="input mono" type="number" min="2" max="200" id="sedCap" value="${seasonCapacity(s)}" oninput="syncSeasonCapChip('edit')"></div>
@@ -7457,7 +7457,7 @@ window.openCreateSeasonModal = () => {
     </div>
     <label class="field-label">${t('season_divs')}</label>
     <div class="season-pick" id="csDivs">${seasonChipRow('new')}</div>
-    <label class="field-label">${t('season_capacity')} · ${t('people_unit')}</label>
+    <label class="field-label">${t('season_capacity')} (${t('people_unit_label')})</label>
     <div class="season-pick" id="csCapPick">${seasonCapRow('new')}</div>
     <div style="display:flex;gap:8px;">
       <div style="flex:1;min-width:0;"><label class="field-label">${t('cap_custom')}</label><input class="input mono" type="number" min="2" max="200" id="csCap" value="${seasonNewCap}" oninput="syncSeasonCapChip('new')"></div>
