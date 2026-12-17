@@ -785,6 +785,13 @@
     margin-top: 8px; font-size: 11px; font-weight: 700; color: var(--peach); opacity: 0.9;
   }
   .season-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+  .season-divcaps { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; margin-top: 7px; font-size: 11px; font-weight: 700; color: var(--text-muted); }
+  .divcap-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 7px; background: var(--surface-2); border: 1px solid var(--border); white-space: nowrap; }
+  .divcap-pill.is-full { border-color: rgba(248, 113, 113, 0.45); }
+  .divcap-edit { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .divcap-row { display: flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--border); }
+  .divcap-name { font-size: 11.5px; font-weight: 800; }
+  .divcap-sum { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 6px; font-size: 11px; font-weight: 700; }
   .season-mini { font-size: 11px; font-weight: 700; color: var(--text-muted); }
   .reg-badge { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 6px; border: 1px solid transparent; white-space: nowrap; }
   .reg-pending { background: rgba(251, 191, 36, 0.16); color: #FCD34D; border-color: rgba(251, 191, 36, 0.4); }
@@ -1500,7 +1507,7 @@ Object.assign(I18N.ko, {
   st_open: '모집 중', st_closed: '종료',
   season_apply: '참가 신청', season_cancel_reg: '신청 취소', season_my_reg: '내 신청',
   season_division: '참가 부문', season_partner: '파트너 (선택)', season_memo: '한마디 (선택)',
-  season_fee: '참가비', season_capacity: '정원', season_base_teams: '기존 팀 수(시드)', season_notice: '시즌 안내 · 규정',
+  season_fee: '참가비', season_capacity: '정원', season_base_teams: '기존 확정 인원(시드)', season_notice: '시즌 안내 · 규정',
   season_participants: '참가자', season_tap: '탭하여 상세 보기 · 신청',
   season_soon_note: '모집 예정 (관리자 오픈 후 신청 가능)',
   season_in_progress: '진행 중인 시즌입니다. 신청이 마감되었습니다.',
@@ -1535,7 +1542,7 @@ Object.assign(I18N.en, {
   st_open: 'Open', st_closed: 'Closed',
   season_apply: 'Apply to join', season_cancel_reg: 'Cancel entry', season_my_reg: 'My entry',
   season_division: 'Division', season_partner: 'Partner (optional)', season_memo: 'A word (optional)',
-  season_fee: 'Entry fee', season_capacity: 'Capacity', season_base_teams: 'Existing teams (seed)', season_notice: 'Season info · Rules',
+  season_fee: 'Entry fee', season_capacity: 'Capacity', season_base_teams: 'Base entries (seed)', season_notice: 'Season info · Rules',
   season_participants: 'Participants', season_tap: 'Tap for details · apply',
   season_soon_note: 'Opening soon (registration opens once the admin opens it)',
   season_in_progress: 'This season is under way. Registration is closed.',
@@ -1570,7 +1577,7 @@ Object.assign(I18N.zh, {
   st_open: '招募中', st_closed: '已结束',
   season_apply: '报名参赛', season_cancel_reg: '取消报名', season_my_reg: '我的报名',
   season_division: '参赛组别', season_partner: '搭档（可选）', season_memo: '留言（可选）',
-  season_fee: '参赛费', season_capacity: '名额', season_base_teams: '现有队伍(种子)', season_notice: '赛季说明 · 规则',
+  season_fee: '参赛费', season_capacity: '名额', season_base_teams: '已有报名人数(种子)', season_notice: '赛季说明 · 规则',
   season_participants: '参赛者', season_tap: '点击查看详情 · 报名',
   season_soon_note: '招募预告（管理员开放后可报名）',
   season_in_progress: '赛季进行中，报名已截止。',
@@ -1605,7 +1612,7 @@ Object.assign(I18N.es, {
   st_open: 'Inscripción abierta', st_closed: 'Finalizada',
   season_apply: 'Inscribirme', season_cancel_reg: 'Cancelar inscripción', season_my_reg: 'Mi inscripción',
   season_division: 'División', season_partner: 'Compañero (opcional)', season_memo: 'Un comentario (opcional)',
-  season_fee: 'Cuota', season_capacity: 'Aforo', season_base_teams: 'Equipos (semilla)', season_notice: 'Info · Reglas',
+  season_fee: 'Cuota', season_capacity: 'Aforo', season_base_teams: 'Inscritos base (semilla)', season_notice: 'Info · Reglas',
   season_participants: 'Participantes', season_tap: 'Toca para ver y solicitar',
   season_soon_note: 'Próxima apertura (se puede solicitar cuando el administrador la abra)',
   season_in_progress: 'Temporada en curso. La inscripción está cerrada.',
@@ -1637,6 +1644,23 @@ Object.assign(I18N.es, {
 });
 
 let currentLang = localStorage.getItem('kpa3_lang') || 'ko';
+/* ---- KP 아레나 리그: 정원(명) 단위 · 참가비 금액(관리자 선택/수정) · 토너먼트 관리자 전용 ---- */
+Object.assign(I18N.ko, {
+  people_unit: '명', cap_custom: '정원 직접 입력', fee_custom: '참가비 직접 입력 (원)',
+  tourney_admin_only: '토너먼트 대회는 관리자만 개설·운영할 수 있습니다.'
+});
+Object.assign(I18N.en, {
+  people_unit: ' players', cap_custom: 'Custom capacity', fee_custom: 'Custom fee (KRW)',
+  tourney_admin_only: 'Only the admin can create and run a tournament.'
+});
+Object.assign(I18N.zh, {
+  people_unit: '人', cap_custom: '自定义名额', fee_custom: '自定义参赛费（韩元）',
+  tourney_admin_only: '锦标赛仅管理员可以创建和运营。'
+});
+Object.assign(I18N.es, {
+  people_unit: ' pers.', cap_custom: 'Aforo manual', fee_custom: 'Cuota manual (KRW)',
+  tourney_admin_only: 'Solo el administrador puede crear y gestionar torneos.'
+});
 function t(key) { return (I18N[currentLang] && I18N[currentLang][key]) || I18N.ko[key] || key; }
 function tl(ko, en, zh, es) {
   if (currentLang === 'en') return en;
@@ -1839,7 +1863,7 @@ const DEFAULT_SEASONS = [
     id: 'l1',
     title: { ko: 'K-Padel Arena League KP 시즌 1', en: 'K-Padel Arena League KP Season 1', zh: 'K-Padel Arena League KP 第1赛季', es: 'K-Padel Arena League KP Temporada 1' },
     status: '진행 중', startDate: '2026-10-01', endDate: '2026-12-31',
-    divisions: ['Bronze', 'Silver', 'Gold+'], baseTeams: 24, capacity: 24, entryFee: '50,000원',
+    divisions: ['Bronze', 'Silver', 'Gold+'], baseTeams: 24, capacity: 24, divCaps: { 'Bronze': 8, 'Silver': 8, 'Gold+': 8 }, entryFee: '50,000원',
     notice: {
       ko: '매주 화·목 저녁 라운드로 진행되는 KP 아레나 레벨전입니다. 참가비 확인 후 관리자가 승인 확정합니다.',
       en: 'KP Arena level league played on Tuesday and Thursday evenings. The admin confirms your entry once the fee is verified.',
@@ -1852,7 +1876,7 @@ const DEFAULT_SEASONS = [
     id: 'l2',
     title: { ko: 'K-Padel Arena League KP 시즌 2', en: 'K-Padel Arena League KP Season 2', zh: 'K-Padel Arena League KP 第2赛季', es: 'K-Padel Arena League KP Temporada 2' },
     status: '사전 모집', startDate: '2027-01-10', endDate: '2027-03-31',
-    divisions: ['Bronze', 'Silver', 'Gold+', 'Masters'], baseTeams: 18, capacity: 32, entryFee: '50,000원',
+    divisions: ['Bronze', 'Silver', 'Gold+', 'Masters'], baseTeams: 18, capacity: 32, divCaps: { 'Bronze': 8, 'Silver': 8, 'Gold+': 8, 'Masters': 8 }, entryFee: '50,000원',
     notice: {
       ko: 'KP 시즌 2 사전 모집 중입니다. 부문을 고르고 파트너 이름을 적어 신청해 주세요. 참가비 납부가 확인되면 관리자가 승인 확정합니다.',
       en: 'Season 2 is open for pre-registration. Pick a division, add your partner if you have one, and apply. The admin confirms once the entry fee is verified.',
@@ -1865,7 +1889,7 @@ const DEFAULT_SEASONS = [
     id: 'l3',
     title: { ko: 'K-Padel Arena League KP 시즌 3', en: 'K-Padel Arena League KP Season 3', zh: 'K-Padel Arena League KP 第3赛季', es: 'K-Padel Arena League KP Temporada 3' },
     status: '예정', startDate: '2027-04-05', endDate: '2027-06-30',
-    divisions: ['Open'], baseTeams: 0, capacity: 32, entryFee: '50,000원',
+    divisions: ['Open'], baseTeams: 0, capacity: 32, divCaps: { 'Open': 32 }, entryFee: '50,000원',
     notice: {
       ko: 'KP 시즌 3은 2027년 4월에 시작합니다. 관리자가 모집을 열면 이 화면에서 바로 신청할 수 있습니다.',
       en: 'Season 3 starts in April 2027. Once the admin opens registration you can apply right here.',
@@ -1930,12 +1954,35 @@ function normalizeSeason(raw) {
   s.period = period || (s.startDate.replace(/-/g, '.') + ' - ' + s.endDate.slice(5).replace('-', '.'));
   s.divisions = parseSeasonDivisions(s.divisions);
   s.baseTeams = Number.isFinite(Number(s.baseTeams)) ? Number(s.baseTeams) : 0;
-  s.capacity = Number(s.capacity) > 0 ? Number(s.capacity) : Math.max(16, s.baseTeams + 8);
-  s.entryFee = s.entryFee === undefined || s.entryFee === null ? '' : String(s.entryFee);
+  /* 정원은 인원(명) — maxPlayers → maxTeams(구버전) → capacity 순으로 읽는다 */
+  const capRaw = (s.maxPlayers !== undefined && s.maxPlayers !== null && s.maxPlayers !== '') ? s.maxPlayers
+    : ((s.maxTeams !== undefined && s.maxTeams !== null && s.maxTeams !== '') ? s.maxTeams : s.capacity);
+  const capNum = Math.round(Number(capRaw));
+  s.capacity = Number.isFinite(capNum) && capNum > 0 ? capNum : Math.max(16, s.baseTeams + 8);
+  s.maxPlayers = s.capacity;
+  if (s.entryFee === undefined || s.entryFee === null || s.entryFee === '') {
+    s.entryFee = '';
+  } else {
+    const feeDigits = String(s.entryFee).replace(/[^0-9.-]/g, '');
+    s.entryFee = feeDigits && Number.isFinite(Number(feeDigits))
+      ? Math.max(0, Math.round(Number(feeDigits)))
+      : String(s.entryFee);   /* 구버전 자유 입력값은 그대로 */
+  }
   if (!s.notice || typeof s.notice !== 'object') {
     const nt = String(s.notice || '');
     s.notice = { ko: nt, en: nt, zh: nt, es: nt };
   }
+  /* 등급별 정원 — 없는 구버전 시즌은 비워 두고 전체 정원에서 균등 배분해 표시한다 */
+  const divCapSrc = (s.divCaps && typeof s.divCaps === 'object') ? s.divCaps
+    : ((s.divisionCaps && typeof s.divisionCaps === 'object') ? s.divisionCaps : null);
+  const divCapClean = {};
+  if (divCapSrc) {
+    Object.keys(divCapSrc).forEach(k => {
+      const n = Math.round(Number(divCapSrc[k]));
+      if (Number.isFinite(n) && n >= 0) divCapClean[k] = n;
+    });
+  }
+  s.divCaps = divCapClean;
   s.registrations = Array.isArray(s.registrations) ? s.registrations.map(normalizeSeasonReg) : [];
   return s;
 }
@@ -6370,10 +6417,12 @@ window.openCreateMatchModal = (defBranch, defCourt, defDate, defTime, defDur) =>
       <option value="멕시카노">${trType('멕시카노')}</option>
       <option value="아메리카노 팀전">${trType('아메리카노 팀전')}</option>
       <option value="멕시카노 팀전">${trType('멕시카노 팀전')}</option>
+      ${canManageTournament() ? `
       <option value="토너먼트 32강">${trType('토너먼트 32강')}</option>
       <option value="토너먼트 16강">${trType('토너먼트 16강')}</option>
       <option value="토너먼트 8강">${trType('토너먼트 8강')}</option>
       <option value="토너먼트 (직접 설정)">${t('type_rr_custom')}</option>
+      ` : ''}
     </select>
     <div id="cmRrWrap" style="display:none;">
       <label class="field-label">${t('rr_teams_label')}</label>
@@ -6428,6 +6477,10 @@ window.submitCreateMatch = () => {
   const branchId = document.getElementById('cmBranch').value;
   let matchType = document.getElementById('cmType').value || '오픈매치';
   if (matchType.startsWith('라운드 로빈') || matchType.startsWith('토너먼트')) {
+    if (!canManageTournament()) {
+      showToast('⛔ ' + t('tourney_admin_only'));
+      return;
+    }
     const rrTeams = Math.max(2, Number(document.getElementById('cmRrTeams')?.value || 16));
     matchType = `토너먼트 ${rrTeams}강 (${rrTeams}팀)`;
   }
@@ -6504,12 +6557,241 @@ function seasonPeriodText(s) {
   return s.startDate.replace(/-/g, '.') + ' - ' + s.endDate.slice(5).replace('-', '.');
 }
 function seasonDivisionsText(s) { return (s.divisions || []).join(' · '); }
-function seasonFeeText(s) { return s.entryFee ? String(s.entryFee) : tl('무료', 'Free', '免费', 'Gratis'); }
+/* 리그 정원은 '팀'이 아니라 인원('명'). 구버전 maxTeams/capacity 데이터도 그대로 읽는다. */
+function seasonCapacity(s) {
+  if (!s) return 0;
+  const raw = (s.maxPlayers !== undefined && s.maxPlayers !== null && s.maxPlayers !== '') ? s.maxPlayers
+    : ((s.maxTeams !== undefined && s.maxTeams !== null && s.maxTeams !== '') ? s.maxTeams : s.capacity);
+  const n = Math.round(Number(raw));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+function seasonFeeNumber(s) {
+  if (!s) return null;
+  const raw = (s.entryFee !== undefined && s.entryFee !== null && s.entryFee !== '') ? s.entryFee : s.fee;
+  if (raw === undefined || raw === null || raw === '') return null;
+  const digits = String(raw).replace(/[^0-9.-]/g, '');
+  if (!digits) return null;
+  const n = Number(digits);
+  return Number.isFinite(n) ? n : null;
+}
+function feeAmountText(v) {
+  const n = Math.max(0, Math.round(Number(v) || 0));
+  if (n <= 0) return tl('무료', 'Free', '免费', 'Gratis');
+  const str = n.toLocaleString('ko-KR');
+  return tl(str + '원', 'KRW ' + str, str + '韩元', 'KRW ' + str);
+}
+function seasonFeeText(s) {
+  const n = seasonFeeNumber(s);
+  if (n === null) {
+    const raw = s && s.entryFee;
+    return raw === undefined || raw === null || raw === ''
+      ? tl('무료', 'Free', '免费', 'Gratis') : String(raw);
+  }
+  return feeAmountText(n);
+}
+/* 자주 쓰는 정원·참가비 프리셋 (직접 입력도 가능) */
+const SEASON_CAPACITY_PRESETS = [10, 15, 20, 24, 32, 40];
+const SEASON_FEE_PRESETS = [0, 30000, 50000, 70000, 100000];
+let seasonNewCap = 20;
+let seasonEditCap = 20;
+let seasonNewFee = 50000;
+let seasonEditFee = 50000;
+function seasonCapDraft(kind) { return Number(kind === 'new' ? seasonNewCap : seasonEditCap) || 0; }
+function seasonFeeDraft(kind) { return Number(kind === 'new' ? seasonNewFee : seasonEditFee) || 0; }
+function seasonCapRow(kind) {
+  const cur = seasonCapDraft(kind);
+  return SEASON_CAPACITY_PRESETS.map(n => `<button type="button" class="chip ${cur === n ? 'on' : ''}" onclick="pickSeasonCap('${kind}',${n})">${n}${t('people_unit')}</button>`).join('');
+}
+function seasonFeeRow(kind) {
+  const cur = seasonFeeDraft(kind);
+  return SEASON_FEE_PRESETS.map(n => `<button type="button" class="chip ${cur === n ? 'on' : ''}" onclick="pickSeasonFee('${kind}',${n})">${n === 0 ? tl('무료', 'Free', '免费', 'Gratis') : n.toLocaleString('ko-KR') + tl('원', ' KRW', '韩元', ' KRW')}</button>`).join('');
+}
+window.pickSeasonCap = (kind, n) => {
+  if (kind === 'new') seasonNewCap = n; else seasonEditCap = n;
+  const inp = document.getElementById(kind === 'new' ? 'csCap' : 'sedCap');
+  if (inp) inp.value = n;
+  const row = document.getElementById(kind === 'new' ? 'csCapPick' : 'sedCapPick');
+  if (row) row.innerHTML = seasonCapRow(kind);
+  renderSeasonDivCapEditor(kind);
+};
+window.pickSeasonFee = (kind, n) => {
+  if (kind === 'new') seasonNewFee = n; else seasonEditFee = n;
+  const inp = document.getElementById(kind === 'new' ? 'csFee' : 'sedFee');
+  if (inp) inp.value = n;
+  const row = document.getElementById(kind === 'new' ? 'csFeePick' : 'sedFeePick');
+  if (row) row.innerHTML = seasonFeeRow(kind);
+};
+window.syncSeasonCapChip = (kind) => {
+  const inp = document.getElementById(kind === 'new' ? 'csCap' : 'sedCap');
+  const n = Math.round(Number(inp && inp.value)) || 0;
+  if (kind === 'new') seasonNewCap = n; else seasonEditCap = n;
+  const row = document.getElementById(kind === 'new' ? 'csCapPick' : 'sedCapPick');
+  if (row) row.innerHTML = seasonCapRow(kind);
+  const sum = document.getElementById('dcapSum_' + kind);
+  if (sum) sum.innerHTML = seasonDivCapSumHtml(kind);
+};
+window.syncSeasonFeeChip = (kind) => {
+  const inp = document.getElementById(kind === 'new' ? 'csFee' : 'sedFee');
+  const n = Math.max(0, Math.round(Number(inp && inp.value)) || 0);
+  if (kind === 'new') seasonNewFee = n; else seasonEditFee = n;
+  const row = document.getElementById(kind === 'new' ? 'csFeePick' : 'sedFeePick');
+  if (row) row.innerHTML = seasonFeeRow(kind);
+};
+/* ---- 등급별 정원 (Gold · Silver · Bronze …) ---- */
+let seasonNewDivCaps = {};
+let seasonEditDivCaps = {};
+function divShort(d) { return String(d || '').replace(/\+$/, ''); }
+function divColor(d) {
+  const k = String(d || '').toLowerCase();
+  if (k.indexOf('gold') >= 0) return '#FCD34D';
+  if (k.indexOf('silver') >= 0) return '#CBD5E1';
+  if (k.indexOf('bronze') >= 0) return '#D9A066';
+  return 'var(--peach)';
+}
+function evenDivCaps(divs, total) {
+  const out = {};
+  const list = divs || [];
+  const t2 = Math.max(0, Math.round(Number(total) || 0));
+  if (!list.length) return out;
+  const each = Math.floor(t2 / list.length);
+  const rest = t2 - each * list.length;
+  list.forEach((d, i) => { out[d] = each + (i < rest ? 1 : 0); });
+  return out;
+}
+/* 등급별 정원: 저장값이 없으면(구버전 시즌) 전체 정원을 등급에 균등 배분 */
+function seasonDivisionCaps(s) {
+  const divs = (s && Array.isArray(s.divisions) && s.divisions.length) ? s.divisions : ['Open'];
+  const stored = (s && s.divCaps && typeof s.divCaps === 'object') ? s.divCaps : {};
+  const total = seasonCapacity(s);
+  const out = {};
+  const missing = [];
+  let assigned = 0;
+  divs.forEach(d => {
+    const raw = stored[d];
+    if (raw === undefined || raw === null || raw === '') { missing.push(d); return; }
+    const n = Math.max(0, Math.round(Number(raw) || 0));
+    out[d] = n;
+    assigned += n;
+  });
+  if (missing.length) {
+    const left = Math.max(0, total - assigned);
+    const each = Math.floor(left / missing.length);
+    const rest = left - each * missing.length;
+    missing.forEach((d, i) => { out[d] = each + (i < rest ? 1 : 0); });
+  }
+  return out;
+}
+function seasonBaseByDiv(s) {
+  const divs = Object.keys(seasonDivisionCaps(s));
+  const base = Math.max(0, Number(s && s.baseTeams) || 0);
+  const out = {};
+  if (!divs.length) return out;
+  const each = Math.floor(base / divs.length);
+  const rest = base - each * divs.length;
+  divs.forEach((d, i) => { out[d] = each + (i < rest ? 1 : 0); });
+  return out;
+}
+function seasonApprovedByDiv(s) {
+  const out = {};
+  ((s && s.registrations) || []).forEach(r => {
+    if (!r || r.status !== 'approved') return;
+    const d = r.division || '';
+    out[d] = (out[d] || 0) + 1;
+  });
+  return out;
+}
+function seasonDivStats(s) {
+  const caps = seasonDivisionCaps(s);
+  const base = seasonBaseByDiv(s);
+  const appr = seasonApprovedByDiv(s);
+  return Object.keys(caps).map(d => ({ div: d, cap: caps[d], count: (base[d] || 0) + (appr[d] || 0) }));
+}
+function seasonDivRemain(s, div) {
+  const caps = seasonDivisionCaps(s);
+  if (caps[div] === undefined) return Infinity;
+  const stat = seasonDivStats(s).find(x => x.div === div);
+  return Math.max(0, caps[div] - (stat ? stat.count : 0));
+}
+function seasonDivCapHtml(s) {
+  const stats = seasonDivStats(s);
+  if (!stats.length) return '';
+  const total = `<span class="divcap-pill"><span>${tl('총', 'Total', '总', 'Total')}</span><b class="mono" style="color:var(--peach);">${seasonTeams(s)}/${seasonCapacity(s)}${t('people_unit')}</b></span>`;
+  const pills = stats.map(x => {
+    const full = x.cap <= 0 || x.count >= x.cap;
+    return `<span class="divcap-pill${full ? ' is-full' : ''}"><span style="color:${full ? '#FCA5A5' : divColor(x.div)};">${divShort(x.div)}</span><b class="mono" style="color:${full ? '#FCA5A5' : 'var(--text)'};">${x.count}/${x.cap}</b></span>`;
+  }).join('');
+  return `<div class="season-divcaps">${total}${pills}</div>`;
+}
+function seasonDivCapRows(kind) {
+  const divs = kind === 'new' ? seasonNewDivs : seasonEditDivs;
+  const caps = kind === 'new' ? seasonNewDivCaps : seasonEditDivCaps;
+  return divs.map((d, i) => `<div class="divcap-row"><span class="divcap-name" style="color:${divColor(d)};">${divShort(d)}</span><input class="input mono" type="number" min="0" max="200" style="width:66px;padding:4px 6px;text-align:right;font-size:12px;" value="${caps[d] === undefined ? '' : caps[d]}" placeholder="0" oninput="setSeasonDivCap('${kind}',${i},this.value)"><span class="muted" style="font-size:11px;">${t('people_unit')}</span></div>`).join('');
+}
+function seasonDivCapSumHtml(kind) {
+  const divs = kind === 'new' ? seasonNewDivs : seasonEditDivs;
+  const caps = kind === 'new' ? seasonNewDivCaps : seasonEditDivCaps;
+  const total = seasonCapDraft(kind);
+  const sum = divs.reduce((a, d) => a + Math.max(0, Math.round(Number(caps[d]) || 0)), 0);
+  const okSum = !total || sum === total;
+  return `<span style="color:${okSum ? '#4ADE80' : '#FCD34D'};">${tl('등급별 합계', 'Sum by division', '级别合计', 'Suma por división')} ${sum}${t('people_unit')} / ${t('season_capacity')} ${total}${t('people_unit')}${okSum ? ' ✓' : ' · ' + tl('정원과 맞춰 주세요', 'match the capacity', '请与总名额一致', 'ajusta al aforo')}</span><button type="button" class="chip" style="padding:3px 8px;font-size:11px;" onclick="autoSplitSeasonDivCaps('${kind}')">${tl('정원 균등 배분', 'Split evenly', '平均分配', 'Repartir igual')}</button>`;
+}
+function seasonDivCapEditor(kind) {
+  const divs = kind === 'new' ? seasonNewDivs : seasonEditDivs;
+  if (!divs.length) return `<div class="muted" style="font-size:11.5px;">${tl('부문을 먼저 선택해 주세요.', 'Pick divisions first.', '请先选择组别。', 'Elige divisiones primero.')}</div>`;
+  return `<div class="divcap-edit">${seasonDivCapRows(kind)}</div>
+    <div class="divcap-sum" id="dcapSum_${kind}">${seasonDivCapSumHtml(kind)}</div>`;
+}
+window.renderSeasonDivCapEditor = (kind) => {
+  const el = document.getElementById(kind === 'new' ? 'csDivCaps' : 'sedDivCaps');
+  if (el) el.innerHTML = seasonDivCapEditor(kind);
+};
+window.setSeasonDivCap = (kind, idx, val) => {
+  const divs = kind === 'new' ? seasonNewDivs : seasonEditDivs;
+  const d = divs[idx];
+  if (!d) return;
+  const caps = kind === 'new' ? seasonNewDivCaps : seasonEditDivCaps;
+  caps[d] = Math.max(0, Math.round(Number(val) || 0));
+  if (kind === 'new') seasonNewDivCaps = caps; else seasonEditDivCaps = caps;
+  const sum = document.getElementById('dcapSum_' + kind);
+  if (sum) sum.innerHTML = seasonDivCapSumHtml(kind);
+};
+window.autoSplitSeasonDivCaps = (kind) => {
+  const divs = kind === 'new' ? seasonNewDivs : seasonEditDivs;
+  if (!divs.length) return;
+  const caps = evenDivCaps(divs, seasonCapDraft(kind));
+  if (kind === 'new') seasonNewDivCaps = caps; else seasonEditDivCaps = caps;
+  renderSeasonDivCapEditor(kind);
+};
+function buildSeasonDivCaps(divs, caps, total) {
+  const out = {};
+  const missing = [];
+  let assigned = 0;
+  (divs || []).forEach(d => {
+    const raw = caps ? caps[d] : undefined;
+    if (raw === undefined || raw === null || raw === '') { missing.push(d); return; }
+    const n = Math.max(0, Math.round(Number(raw) || 0));
+    out[d] = n;
+    assigned += n;
+  });
+  if (missing.length) {
+    const left = Math.max(0, (Number(total) || 0) - assigned);
+    const each = Math.floor(left / missing.length);
+    const rest = left - each * missing.length;
+    missing.forEach((d, i) => { out[d] = each + (i < rest ? 1 : 0); });
+  }
+  return out;
+}
 function seasonApprovedCount(s) { return (s.registrations || []).filter(r => r.status === 'approved').length; }
 function seasonPendingCount(s) { return (s.registrations || []).filter(r => r.status === 'pending').length; }
 function seasonTeams(s) { return (Number(s.baseTeams) || 0) + seasonApprovedCount(s); }
-function seasonIsFull(s) { return Number(s.capacity) > 0 && seasonTeams(s) >= Number(s.capacity); }
-function canApplySeason(s) { return SEASON_APPLY_STATUSES.indexOf(s.status) >= 0 && !seasonIsFull(s); }
+function seasonPlayers(s) { return seasonTeams(s); }
+function seasonIsFull(s) { const cap = seasonCapacity(s); return cap > 0 && seasonTeams(s) >= cap; }
+function canApplySeason(s) {
+  if (SEASON_APPLY_STATUSES.indexOf(s.status) < 0) return false;
+  if (seasonIsFull(s)) return false;
+  /* 등급별 정원이 모두 찬 시즌은 신청을 받지 않는다 */
+  return seasonDivStats(s).some(x => x.count < x.cap);
+}
 function canManageSeason() {
   const cur = members.find(m => m.name === currentUserName);
   return !!(isAdminMode && cur && (cur.role === '최고관리자' || cur.role === '운영자'));
@@ -6556,6 +6838,7 @@ function seasonCardsHtml() {
   return seasons.map(s => {
     const mine = mySeasonReg(s);
     const cnt = seasonTeams(s);
+    const cap = seasonCapacity(s);
     const full = seasonIsFull(s);
     return `
       <div class="card season-card ${seasonCardClass(s.status)}" onclick="openSeasonDetail('${s.id}')">
@@ -6565,12 +6848,13 @@ function seasonCardsHtml() {
         </div>
         <div class="card-title">${seasonEsc(trTitle(s))}</div>
         <div class="season-meta">
-          <span class="muted">${seasonDivisionsText(s)} · ${cnt}${t('teams_unit')} / ${s.capacity}${t('teams_unit')}</span>
+          <span class="muted">${seasonDivisionsText(s)} · <span class="mono">${cnt}/${cap}${t('people_unit')}</span></span>
           <span class="season-mini">· ${t('season_fee')} ${seasonEsc(seasonFeeText(s))}</span>
           ${full ? `<span class="reg-badge reg-rejected">${t('season_full')}</span>` : ''}
           ${admin && seasonPendingCount(s) ? `<span class="reg-badge reg-pending">⏳ ${t('reg_pending')} ${seasonPendingCount(s)}</span>` : ''}
           ${mine ? `<span class="reg-badge ${regBadgeClass(mine.status)}">${regStatusIcon(mine.status)}${regStatusLabel(mine.status)}</span>` : ''}
         </div>
+        ${seasonDivCapHtml(s)}
         <div class="season-hint">${t('season_tap')} ›</div>
         ${admin && s.status === '예정' ? `<button class="btn btn-orange btn-sm" style="width:100%;margin-top:8px;" onclick="event.stopPropagation();openSeasonNow('${s.id}')">🔓 ${t('season_open_now')}</button>` : ''}
       </div>`;
@@ -6609,8 +6893,9 @@ function seasonDetailHtml(s) {
     <div class="card" style="margin-top:12px;">
       <div class="season-row"><span class="season-mini">${t('season_divs')}</span><span style="font-weight:700;">${seasonDivisionsText(s)}</span></div>
       <div class="season-row"><span class="season-mini">${t('season_fee')}</span><span style="font-weight:800;color:var(--peach);">💰 ${seasonEsc(seasonFeeText(s))}</span></div>
-      <div class="season-row"><span class="season-mini">${t('season_capacity')}</span><span class="mono">${cnt} / ${s.capacity}${t('teams_unit')}${full ? ` · <span style="color:#FCA5A5;">${t('season_full')}</span>` : ''}</span></div>
-      ${pending.length ? `<div class="season-row"><span class="season-mini">${t('reg_pending')}</span><span class="mono" style="color:#FCD34D;">${pending.length}${t('teams_unit')}</span></div>` : ''}
+      <div class="season-row"><span class="season-mini">${t('season_capacity')}</span><span class="mono">${cnt}/${seasonCapacity(s)}${t('people_unit')}${full ? ` · <span style="color:#FCA5A5;">${t('season_full')}</span>` : ''}</span></div>
+      ${seasonDivCapHtml(s)}
+      ${pending.length ? `<div class="season-row"><span class="season-mini">${t('reg_pending')}</span><span class="mono" style="color:#FCD34D;">${pending.length}${t('people_unit')}</span></div>` : ''}
       ${notice ? `<div style="padding-top:10px;"><div class="season-mini" style="margin-bottom:4px;">${t('season_notice')}</div><div style="font-size:12.5px;line-height:1.55;white-space:pre-wrap;">${seasonEsc(notice)}</div></div>` : ''}
     </div>
 
@@ -6662,8 +6947,15 @@ function seasonMyBlock(s, mine, full) {
     return `
       <div class="card" style="margin-top:12px;border-color:rgba(255,154,82,.35);">
         <div class="card-title">${t('season_apply')}</div>
+        ${seasonDivCapHtml(s)}
         <label class="field-label">${t('season_division')}</label>
-        <select class="input" id="sapDiv">${(s.divisions || []).map(d => `<option value="${seasonEsc(d)}">${seasonEsc(d)}</option>`).join('')}</select>
+        <select class="input" id="sapDiv">${(s.divisions || []).map(d => {
+          const caps2 = seasonDivisionCaps(s);
+          const stat2 = seasonDivStats(s).find(x => x.div === d);
+          const left2 = caps2[d] !== undefined ? Math.max(0, caps2[d] - (stat2 ? stat2.count : 0)) : null;
+          const divFull = left2 !== null && left2 <= 0;
+          return `<option value="${seasonEsc(d)}"${divFull ? ' data-full="1"' : ''}>${seasonEsc(d)}${left2 !== null ? ` · ${left2}${t('people_unit')} ` + tl('남음', 'left', '剩余', 'libres') : ''}${divFull ? ' · ' + t('season_full') : ''}</option>`;
+        }).join('')}</select>
         <label class="field-label">${t('season_partner')}</label>
         <input class="input" id="sapPartner" placeholder="${tl('함께 신청한 파트너 이름', 'Partner name', '搭档姓名', 'Nombre del compañero')}">
         <label class="field-label">${t('season_memo')}</label>
@@ -6688,7 +6980,7 @@ function seasonParticipantsBlock(s, approved, admin) {
     <div class="card" style="margin-top:12px;">
       <div class="card-title-row">
         <div class="card-title">${t('season_participants')}</div>
-        <span class="muted mono" style="font-size:11.5px;">${approved.length}${t('teams_unit')}</span>
+        <span class="muted mono" style="font-size:11.5px;">${approved.length}${t('people_unit')}</span>
       </div>
       ${approved.length ? approved.map(r => `
         <div class="season-row">
@@ -6713,6 +7005,7 @@ window.toggleSeasonDivChip = (kind, d) => {
   if (kind === 'new') seasonNewDivs = arr; else seasonEditDivs = arr;
   const el = document.getElementById(kind === 'new' ? 'csDivs' : 'sedDivs');
   if (el) el.innerHTML = seasonChipRow(kind);
+  renderSeasonDivCapEditor(kind);
 };
 function openSeasonEdit(sid) {
   const s = getSeason(sid);
@@ -6720,6 +7013,9 @@ function openSeasonEdit(sid) {
   openSeasonId = sid;
   seasonDetailTab = 'edit';
   seasonEditDivs = (s.divisions || []).slice();
+  seasonEditCap = seasonCapacity(s);
+  seasonEditFee = seasonFeeNumber(s) === null ? 0 : seasonFeeNumber(s);
+  seasonEditDivCaps = Object.assign({}, seasonDivisionCaps(s));
   openModal(`
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
       <h3 style="margin:0;">✏️ ${t('season_edit')}</h3>
@@ -6735,12 +7031,17 @@ function openSeasonEdit(sid) {
     </div>
     <label class="field-label">${t('season_divs')}</label>
     <div class="season-pick" id="sedDivs">${seasonChipRow('edit')}</div>
+    <label class="field-label">${t('season_capacity')} · ${t('people_unit')}</label>
+    <div class="season-pick" id="sedCapPick">${seasonCapRow('edit')}</div>
     <div style="display:flex;gap:8px;">
-      <div style="flex:1;min-width:0;"><label class="field-label">${t('season_capacity')}</label><input class="input" type="number" min="0" id="sedCap" value="${s.capacity}"></div>
+      <div style="flex:1;min-width:0;"><label class="field-label">${t('cap_custom')}</label><input class="input mono" type="number" min="2" max="200" id="sedCap" value="${seasonCapacity(s)}" oninput="syncSeasonCapChip('edit')"></div>
       <div style="flex:1;min-width:0;"><label class="field-label">${t('season_base_teams')}</label><input class="input" type="number" min="0" id="sedBase" value="${s.baseTeams}"></div>
     </div>
-    <label class="field-label">${t('season_fee')}</label>
-    <input class="input" id="sedFee" value="${seasonEsc(s.entryFee || '')}" placeholder="${tl('예: 50,000원 / 무료', 'e.g. 50,000 KRW / Free', '例如 50,000韩元 / 免费', 'p. ej. 50.000 KRW / Gratis')}">
+    <label class="field-label">${tl('등급별 정원 (Gold · Silver · Bronze)', 'Capacity by division', '各级别名额', 'Aforo por división')}</label>
+    <div id="sedDivCaps">${seasonDivCapEditor('edit')}</div>
+    <label class="field-label">${t('season_fee')} · ${tl('원', 'KRW', '韩元', 'KRW')}</label>
+    <div class="season-pick" id="sedFeePick">${seasonFeeRow('edit')}</div>
+    <input class="input mono" type="number" min="0" step="1000" id="sedFee" value="${seasonFeeNumber(s) === null ? '' : seasonFeeNumber(s)}" oninput="syncSeasonFeeChip('edit')" placeholder="50000">
     <label class="field-label">${t('season_notice')} · KO / EN / 中文 / ES</label>
     <textarea class="input" id="sedNoticeKo" rows="2" style="margin-bottom:6px;" placeholder="한국어">${seasonEsc(s.notice.ko || '')}</textarea>
     <textarea class="input" id="sedNoticeEn" rows="2" style="margin-bottom:6px;" placeholder="English">${seasonEsc(s.notice.en || '')}</textarea>
@@ -6773,11 +7074,14 @@ window.saveSeasonEdit = (sid) => {
   s.endDate = end;
   s.period = start.replace(/-/g, '.') + ' - ' + end.slice(5).replace('-', '.');
   s.divisions = seasonEditDivs.length ? seasonEditDivs.slice() : s.divisions;
-  const cap = Number(document.getElementById('sedCap').value);
-  s.capacity = cap > 0 ? cap : s.capacity;
+  const cap = Math.round(Number(document.getElementById('sedCap').value) || 0);
+  const capVal = cap >= 2 ? cap : seasonCapacity(s);
+  s.capacity = capVal;
+  s.maxPlayers = capVal;
+  s.divCaps = buildSeasonDivCaps(s.divisions, seasonEditDivCaps, capVal);
   const base = Number(document.getElementById('sedBase').value);
   s.baseTeams = base >= 0 ? base : s.baseTeams;
-  s.entryFee = (document.getElementById('sedFee').value || '').trim();
+  s.entryFee = Math.max(0, Math.round(Number(document.getElementById('sedFee').value) || 0));
   s.notice = {
     ko: document.getElementById('sedNoticeKo').value,
     en: document.getElementById('sedNoticeEn').value,
@@ -6807,7 +7111,8 @@ function seasonManageHtml(s) {
       <div style="min-width:0;">
         <div class="season-mini" style="font-weight:800;color:#C084FC;">🛡️ ${t('season_manage')}</div>
         <h3 style="margin:6px 0 2px;font-size:16px;">${seasonEsc(trTitle(s))}</h3>
-        <div class="muted mono" style="font-size:11.5px;">${seasonPeriodText(s)} · ${seasonTeams(s)} / ${s.capacity}${t('teams_unit')}</div>
+        <div class="muted mono" style="font-size:11.5px;">${seasonPeriodText(s)} · ${seasonTeams(s)}/${seasonCapacity(s)}${t('people_unit')}</div>
+        ${seasonDivCapHtml(s)}
       </div>
       <button class="btn btn-outline btn-sm" onclick="openSeasonDetail('${s.id}')">${t('close')}</button>
     </div>
@@ -6952,6 +7257,10 @@ window.submitSeasonApply = (sid) => {
   const mb = currentSeasonMember();
   const divEl = document.getElementById('sapDiv');
   const division = divEl ? divEl.value : ((s.divisions || [])[0] || '');
+  if (seasonDivRemain(s, division) <= 0) {
+    showToast('⛔ ' + divShort(division) + ' ' + t('season_full'));
+    return;
+  }
   const partner = (document.getElementById('sapPartner').value || '').trim();
   const memo = (document.getElementById('sapMemo').value || '').trim();
   const reg = normalizeSeasonReg({
@@ -7134,6 +7443,9 @@ window.openCreateSeasonModal = () => {
   openSeasonId = null;
   seasonDetailTab = 'info';
   seasonNewDivs = ['Bronze', 'Silver', 'Gold+'];
+  seasonNewCap = 20;
+  seasonNewFee = 50000;
+  seasonNewDivCaps = evenDivCaps(seasonNewDivs, seasonNewCap);
   const nextNum = seasons.length + 1;
   openModal(`
     <h3 style="margin:0 0 8px;">${t('add_season')}</h3>
@@ -7145,11 +7457,17 @@ window.openCreateSeasonModal = () => {
     </div>
     <label class="field-label">${t('season_divs')}</label>
     <div class="season-pick" id="csDivs">${seasonChipRow('new')}</div>
+    <label class="field-label">${t('season_capacity')} · ${t('people_unit')}</label>
+    <div class="season-pick" id="csCapPick">${seasonCapRow('new')}</div>
     <div style="display:flex;gap:8px;">
-      <div style="flex:1;min-width:0;"><label class="field-label">${t('season_capacity')}</label><input class="input" type="number" min="0" id="csCap" value="32"></div>
+      <div style="flex:1;min-width:0;"><label class="field-label">${t('cap_custom')}</label><input class="input mono" type="number" min="2" max="200" id="csCap" value="${seasonNewCap}" oninput="syncSeasonCapChip('new')"></div>
       <div style="flex:1;min-width:0;"><label class="field-label">${t('season_base_teams')}</label><input class="input" type="number" min="0" id="csBase" value="0"></div>
-      <div style="flex:1;min-width:0;"><label class="field-label">${t('season_fee')}</label><input class="input" id="csFee" value="" placeholder="${tl('예: 50,000원 / 무료', 'e.g. 50,000 KRW / Free', '例如 50,000韩元 / 免费', 'p. ej. 50.000 KRW / Gratis')}"></div>
     </div>
+    <label class="field-label">${tl('등급별 정원 (Gold · Silver · Bronze)', 'Capacity by division', '各级别名额', 'Aforo por división')}</label>
+    <div id="csDivCaps">${seasonDivCapEditor('new')}</div>
+    <label class="field-label">${t('season_fee')} · ${tl('원', 'KRW', '韩元', 'KRW')}</label>
+    <div class="season-pick" id="csFeePick">${seasonFeeRow('new')}</div>
+    <input class="input mono" type="number" min="0" step="1000" id="csFee" value="${seasonNewFee}" oninput="syncSeasonFeeChip('new')" placeholder="50000">
     <label class="field-label">${t('season_status')}</label>
     <select class="input" id="csStatus">${SEASON_STATUS_ORDER.map(st => `<option value="${st}" ${st === '사전 모집' ? 'selected' : ''}>${trStatus(st)}</option>`).join('')}</select>
     <div style="display:flex;gap:8px;margin-top:16px;">
@@ -7165,9 +7483,10 @@ window.submitCreateSeason = () => {
   const start = document.getElementById('csStart').value || seasonIsoPlus(60);
   const end = document.getElementById('csEnd').value || start;
   const status = document.getElementById('csStatus').value || '사전 모집';
-  const cap = Number(document.getElementById('csCap').value) || 32;
+  const capInput = Math.round(Number(document.getElementById('csCap').value) || 0);
+  const cap = capInput >= 2 ? capInput : 20;
   const baseTeams = Number(document.getElementById('csBase').value) || 0;
-  const fee = (document.getElementById('csFee').value || '').trim();
+  const fee = Math.max(0, Math.round(Number(document.getElementById('csFee').value) || 0));
   const divs = seasonNewDivs.length ? seasonNewDivs.slice() : ['Open'];
   const s = normalizeSeason({
     id: 'l' + Date.now(),
@@ -7178,6 +7497,8 @@ window.submitCreateSeason = () => {
     divisions: divs,
     baseTeams,
     capacity: cap,
+    maxPlayers: cap,
+    divCaps: buildSeasonDivCaps(divs, seasonNewDivCaps, cap),
     entryFee: fee,
     notice: { ko: '', en: '', zh: '', es: '' },
     registrations: []
