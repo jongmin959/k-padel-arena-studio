@@ -7143,10 +7143,13 @@ window.saveSeasonEdit = (sid) => {
   s.period = start.replace(/-/g, '.') + ' - ' + end.slice(5).replace('-', '.');
   s.divisions = seasonEditDivs.length ? seasonEditDivs.slice() : s.divisions;
   const cap = Math.round(Number(document.getElementById('sedCap').value) || 0);
-  const capVal = cap >= 2 ? cap : seasonCapacity(s);
+  /* 부문별 정원 합계를 우선한다 — 두 값이 어긋난 채 저장되지 않게 */
+  const divSum = seasonDivCapTotal('edit');
+  const capVal = divSum > 0 ? divSum : (cap >= 2 ? cap : seasonCapacity(s));
   s.capacity = capVal;
   s.maxPlayers = capVal;
-  s.divCaps = buildSeasonDivCaps(s.divisions, seasonEditDivCaps, capVal);
+  const capsToSave = divSum > 0 ? seasonEditDivCaps : evenDivCaps(s.divisions, capVal);
+  s.divCaps = buildSeasonDivCaps(s.divisions, capsToSave, capVal);
   const base = Number(document.getElementById('sedBase').value);
   s.baseTeams = base >= 0 ? base : s.baseTeams;
   s.entryFee = Math.max(0, Math.round(Number(document.getElementById('sedFee').value) || 0));
@@ -7554,7 +7557,8 @@ window.submitCreateSeason = () => {
   const end = document.getElementById('csEnd').value || start;
   const status = document.getElementById('csStatus').value || '사전 모집';
   const capInput = Math.round(Number(document.getElementById('csCap').value) || 0);
-  const cap = capInput >= 2 ? capInput : 20;
+  const divSum = seasonDivCapTotal('new');
+  const cap = divSum > 0 ? divSum : (capInput >= 2 ? capInput : 20);
   const baseTeams = Number(document.getElementById('csBase').value) || 0;
   const fee = Math.max(0, Math.round(Number(document.getElementById('csFee').value) || 0));
   const divs = seasonNewDivs.length ? seasonNewDivs.slice() : ['Open'];
@@ -7568,7 +7572,7 @@ window.submitCreateSeason = () => {
     baseTeams,
     capacity: cap,
     maxPlayers: cap,
-    divCaps: buildSeasonDivCaps(divs, seasonNewDivCaps, cap),
+    divCaps: buildSeasonDivCaps(divs, divSum > 0 ? seasonNewDivCaps : evenDivCaps(divs, cap), cap),
     entryFee: fee,
     notice: { ko: '', en: '', zh: '', es: '' },
     registrations: []
