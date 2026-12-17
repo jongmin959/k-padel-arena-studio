@@ -788,6 +788,7 @@
   .season-divcaps { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; margin-top: 7px; font-size: 11px; font-weight: 700; color: var(--text-muted); }
   .divcap-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 7px; background: var(--surface-2); border: 1px solid var(--border); white-space: nowrap; }
   .divcap-pill.is-full { border-color: rgba(248, 113, 113, 0.45); }
+  .divcap-pill .divcap-wait { font-style: normal; font-weight: 800; font-size: 10px; padding: 0 4px; border-radius: 5px; color: #FCD34D; background: rgba(251, 191, 36, 0.16); }
   .divcap-edit { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .divcap-row { display: flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--border); }
   .divcap-name { font-size: 11.5px; font-weight: 800; }
@@ -6606,14 +6607,30 @@ function seasonFeeRow(kind) {
   const cur = seasonFeeDraft(kind);
   return SEASON_FEE_PRESETS.map(n => `<button type="button" class="chip ${cur === n ? 'on' : ''}" onclick="pickSeasonFee('${kind}',${n})">${n === 0 ? tl('무료', 'Free', '免费', 'Gratis') : n.toLocaleString('ko-KR') + tl('원', ' KRW', '韩元', ' KRW')}</button>`).join('');
 }
-window.pickSeasonCap = (kind, n) => {
-  if (kind === 'new') seasonNewCap = n; else seasonEditCap = n;
+/* 전체 정원을 정하면 개설 부문에 균등 배분한다 (프리셋 칩 · 정원 직접 입력) */
+window.pickSeasonCap = (kind, n) => { setSeasonTotalCap(kind, n, true); };
+function setSeasonTotalCap(kind, n, splitDivs) {
+  const val = Math.max(0, Math.round(Number(n) || 0));
+  if (kind === 'new') seasonNewCap = val; else seasonEditCap = val;
   const inp = document.getElementById(kind === 'new' ? 'csCap' : 'sedCap');
-  if (inp) inp.value = n;
+  if (inp && String(inp.value) !== String(val)) inp.value = val;
   const row = document.getElementById(kind === 'new' ? 'csCapPick' : 'sedCapPick');
   if (row) row.innerHTML = seasonCapRow(kind);
-  renderSeasonDivCapEditor(kind);
-};
+  const divs = kind === 'new' ? seasonNewDivs : seasonEditDivs;
+  if (splitDivs && divs.length) {
+    const caps = evenDivCaps(divs, val);
+    if (kind === 'new') seasonNewDivCaps = caps; else seasonEditDivCaps = caps;
+    renderSeasonDivCapEditor(kind);
+  } else {
+    const sum = document.getElementById('dcapSum_' + kind);
+    if (sum) sum.innerHTML = seasonDivCapSumHtml(kind);
+  }
+}
+function seasonDivCapTotal(kind) {
+  const divs = kind === 'new' ? seasonNewDivs : seasonEditDivs;
+  const caps = kind === 'new' ? seasonNewDivCaps : seasonEditDivCaps;
+  return (divs || []).reduce((a, d) => a + Math.max(0, Math.round(Number(caps[d]) || 0)), 0);
+}
 window.pickSeasonFee = (kind, n) => {
   if (kind === 'new') seasonNewFee = n; else seasonEditFee = n;
   const inp = document.getElementById(kind === 'new' ? 'csFee' : 'sedFee');
@@ -6623,12 +6640,7 @@ window.pickSeasonFee = (kind, n) => {
 };
 window.syncSeasonCapChip = (kind) => {
   const inp = document.getElementById(kind === 'new' ? 'csCap' : 'sedCap');
-  const n = Math.round(Number(inp && inp.value)) || 0;
-  if (kind === 'new') seasonNewCap = n; else seasonEditCap = n;
-  const row = document.getElementById(kind === 'new' ? 'csCapPick' : 'sedCapPick');
-  if (row) row.innerHTML = seasonCapRow(kind);
-  const sum = document.getElementById('dcapSum_' + kind);
-  if (sum) sum.innerHTML = seasonDivCapSumHtml(kind);
+  setSeasonTotalCap(kind, Math.round(Number(inp && inp.value)) || 0, true);
 };
 window.syncSeasonFeeChip = (kind) => {
   const inp = document.getElementById(kind === 'new' ? 'csFee' : 'sedFee');
@@ -6700,11 +6712,26 @@ function seasonApprovedByDiv(s) {
   });
   return out;
 }
+function seasonPendingByDiv(s) {
+  const out = {};
+  ((s && s.registrations) || []).forEach(r => {
+    if (!r || r.status !== 'pending') return;
+    const d = r.division || '';
+    out[d] = (out[d] || 0) + 1;
+  });
+  return out;
+}
+/* 부문별 현황 — 정원은 ‘확정 인원 + 승인 대기 인원’으로 계산한다(대기 신청도 자리를 잡는다) */
 function seasonDivStats(s) {
   const caps = seasonDivisionCaps(s);
   const base = seasonBaseByDiv(s);
   const appr = seasonApprovedByDiv(s);
-  return Object.keys(caps).map(d => ({ div: d, cap: caps[d], count: (base[d] || 0) + (appr[d] || 0) }));
+  const pend = seasonPendingByDiv(s);
+  return Object.keys(caps).map(d => {
+    const approved = (base[d] || 0) + (appr[d] || 0);
+    const pending = pend[d] || 0;
+    return { div: d, cap: caps[d], approved: approved, pending: pending, count: approved + pending };
+  });
 }
 function seasonDivRemain(s, div) {
   const caps = seasonDivisionCaps(s);
@@ -6712,13 +6739,25 @@ function seasonDivRemain(s, div) {
   const stat = seasonDivStats(s).find(x => x.div === div);
   return Math.max(0, caps[div] - (stat ? stat.count : 0));
 }
+function seasonDivOptionLabel(s, d) {
+  const caps = seasonDivisionCaps(s);
+  if (caps[d] === undefined) return d;
+  const stat = seasonDivStats(s).find(x => x.div === d);
+  const used = stat ? stat.count : 0;
+  return d + ' · ' + used + '/' + caps[d] + t('people_unit');
+}
 function seasonDivCapHtml(s) {
   const stats = seasonDivStats(s);
   if (!stats.length) return '';
-  const total = `<span class="divcap-pill"><span>${tl('총', 'Total', '总', 'Total')}</span><b class="mono" style="color:var(--peach);">${seasonTeams(s)}/${seasonCapacity(s)}${t('people_unit')}</b></span>`;
+  const cap = seasonCapacity(s);
+  const applied = seasonApplied(s);
+  const pendTotal = seasonPendingCount(s);
+  const totalFull = cap > 0 && applied >= cap;
+  const waitTag = n => `<i class="divcap-wait">${tl('대기', 'waiting', '待审', 'en espera')} ${n}</i>`;
+  const total = `<span class="divcap-pill${totalFull ? ' is-full' : ''}"><span>${tl('총', 'Total', '总', 'Total')}</span><b class="mono" style="color:${totalFull ? '#FCA5A5' : 'var(--peach)'};">${applied}/${cap}${t('people_unit')}</b>${pendTotal ? waitTag(pendTotal) : ''}</span>`;
   const pills = stats.map(x => {
     const full = x.cap <= 0 || x.count >= x.cap;
-    return `<span class="divcap-pill${full ? ' is-full' : ''}"><span style="color:${full ? '#FCA5A5' : divColor(x.div)};">${divShort(x.div)}</span><b class="mono" style="color:${full ? '#FCA5A5' : 'var(--text)'};">${x.count}/${x.cap}</b></span>`;
+    return `<span class="divcap-pill${full ? ' is-full' : ''}"><span style="color:${full ? '#FCA5A5' : divColor(x.div)};">${divShort(x.div)}</span><b class="mono" style="color:${full ? '#FCA5A5' : 'var(--text)'};">${x.count}/${x.cap}</b>${x.pending ? waitTag(x.pending) : ''}</span>`;
   }).join('');
   return `<div class="season-divcaps">${total}${pills}</div>`;
 }
@@ -6739,21 +6778,26 @@ function seasonDivCapEditor(kind) {
   const divs = kind === 'new' ? seasonNewDivs : seasonEditDivs;
   if (!divs.length) return `<div class="muted" style="font-size:11.5px;">${tl('부문을 먼저 선택해 주세요.', 'Pick divisions first.', '请先选择组别。', 'Elige divisiones primero.')}</div>`;
   return `<div class="divcap-edit">${seasonDivCapRows(kind)}</div>
-    <div class="divcap-sum" id="dcapSum_${kind}">${seasonDivCapSumHtml(kind)}</div>`;
+    <div class="divcap-sum" id="dcapSum_${kind}">${seasonDivCapSumHtml(kind)}</div>
+    <div class="muted" style="font-size:10.5px;margin-top:4px;line-height:1.45;">${tl('등급별 정원을 바꾸면 그 합계가 위 정원에 자동으로 들어갑니다. 정원을 바꾸면 부문에 균등 배분됩니다.', 'Changing a division cap sets the total capacity. Changing the total splits it evenly across divisions.', '修改各级别名额会自动合计到总名额，修改总名额则平均分配到各级别。', 'Cambiar un aforo por división actualiza el aforo total; cambiar el total lo reparte por igual.')}</div>`;
 }
 window.renderSeasonDivCapEditor = (kind) => {
   const el = document.getElementById(kind === 'new' ? 'csDivCaps' : 'sedDivCaps');
   if (el) el.innerHTML = seasonDivCapEditor(kind);
 };
+/* 등급별 정원을 바꾸면 그 합계가 전체 정원(정원 (명) · 정원 직접 입력)에 자동으로 들어간다 */
 window.setSeasonDivCap = (kind, idx, val) => {
   const divs = kind === 'new' ? seasonNewDivs : seasonEditDivs;
   const d = divs[idx];
   if (!d) return;
   const caps = kind === 'new' ? seasonNewDivCaps : seasonEditDivCaps;
-  caps[d] = Math.max(0, Math.round(Number(val) || 0));
+  const raw = String(val === undefined || val === null ? '' : val).trim();
+  caps[d] = raw === '' ? 0 : Math.max(0, Math.round(Number(raw) || 0));
   if (kind === 'new') seasonNewDivCaps = caps; else seasonEditDivCaps = caps;
-  const sum = document.getElementById('dcapSum_' + kind);
-  if (sum) sum.innerHTML = seasonDivCapSumHtml(kind);
+  const sum = seasonDivCapTotal(kind);
+  if (sum > 0) setSeasonTotalCap(kind, sum, false);
+  const sumEl = document.getElementById('dcapSum_' + kind);
+  if (sumEl) sumEl.innerHTML = seasonDivCapSumHtml(kind);
 };
 window.autoSplitSeasonDivCaps = (kind) => {
   const divs = kind === 'new' ? seasonNewDivs : seasonEditDivs;
@@ -6783,9 +6827,12 @@ function buildSeasonDivCaps(divs, caps, total) {
 }
 function seasonApprovedCount(s) { return (s.registrations || []).filter(r => r.status === 'approved').length; }
 function seasonPendingCount(s) { return (s.registrations || []).filter(r => r.status === 'pending').length; }
+/* 확정 인원 (기존 시드 + 승인 확정) — 참가자 목록 머리글에 쓴다 */
 function seasonTeams(s) { return (Number(s.baseTeams) || 0) + seasonApprovedCount(s); }
+/* 신청 인원 (확정 + 승인 대기) — 정원 대비 현황과 마감 판단에 쓴다 */
+function seasonApplied(s) { return (Number(s.baseTeams) || 0) + seasonApprovedCount(s) + seasonPendingCount(s); }
 function seasonPlayers(s) { return seasonTeams(s); }
-function seasonIsFull(s) { const cap = seasonCapacity(s); return cap > 0 && seasonTeams(s) >= cap; }
+function seasonIsFull(s) { const cap = seasonCapacity(s); return cap > 0 && seasonApplied(s) >= cap; }
 function canApplySeason(s) {
   if (SEASON_APPLY_STATUSES.indexOf(s.status) < 0) return false;
   if (seasonIsFull(s)) return false;
@@ -6837,7 +6884,7 @@ function seasonCardsHtml() {
   const admin = canManageSeason();
   return seasons.map(s => {
     const mine = mySeasonReg(s);
-    const cnt = seasonTeams(s);
+    const cnt = seasonApplied(s);
     const cap = seasonCapacity(s);
     const full = seasonIsFull(s);
     return `
@@ -6877,7 +6924,7 @@ function seasonDetailHtml(s) {
   const regs = s.registrations || [];
   const approved = regs.filter(r => r.status === 'approved');
   const pending = regs.filter(r => r.status === 'pending');
-  const cnt = seasonTeams(s);
+  const cnt = seasonApplied(s);
   const full = seasonIsFull(s);
   const notice = seasonLangText(s.notice, currentLang);
   return `
@@ -6893,8 +6940,9 @@ function seasonDetailHtml(s) {
     <div class="card" style="margin-top:12px;">
       <div class="season-row"><span class="season-mini">${t('season_divs')}</span><span style="font-weight:700;">${seasonDivisionsText(s)}</span></div>
       <div class="season-row"><span class="season-mini">${t('season_fee')}</span><span style="font-weight:800;color:var(--peach);">💰 ${seasonEsc(seasonFeeText(s))}</span></div>
-      <div class="season-row"><span class="season-mini">${t('season_capacity')}</span><span class="mono">${cnt}/${seasonCapacity(s)}${t('people_unit')}${full ? ` · <span style="color:#FCA5A5;">${t('season_full')}</span>` : ''}</span></div>
+      <div class="season-row"><span class="season-mini">${t('season_capacity')}</span><span class="mono">${cnt}/${seasonCapacity(s)}${t('people_unit')}${pending.length ? ` · <span style="color:#FCD34D;">${tl('대기', 'waiting', '待审', 'en espera')} ${pending.length}</span>` : ''}${full ? ` · <span style="color:#FCA5A5;">${t('season_full')}</span>` : ''}</span></div>
       ${seasonDivCapHtml(s)}
+      <div class="muted" style="font-size:10.5px;line-height:1.45;">${tl('정원은 확정 인원과 승인 대기 인원을 합쳐 계산합니다.', 'Capacity counts confirmed entries plus pending ones.', '名额按已确认与待审批人数合计计算。', 'El aforo cuenta inscripciones confirmadas y pendientes.')}</div>
       ${pending.length ? `<div class="season-row"><span class="season-mini">${t('reg_pending')}</span><span class="mono" style="color:#FCD34D;">${pending.length}${t('people_unit')}</span></div>` : ''}
       ${notice ? `<div style="padding-top:10px;"><div class="season-mini" style="margin-bottom:4px;">${t('season_notice')}</div><div style="font-size:12.5px;line-height:1.55;white-space:pre-wrap;">${seasonEsc(notice)}</div></div>` : ''}
     </div>
@@ -6952,9 +7000,11 @@ function seasonMyBlock(s, mine, full) {
         <select class="input" id="sapDiv">${(s.divisions || []).map(d => {
           const caps2 = seasonDivisionCaps(s);
           const stat2 = seasonDivStats(s).find(x => x.div === d);
-          const left2 = caps2[d] !== undefined ? Math.max(0, caps2[d] - (stat2 ? stat2.count : 0)) : null;
+          const used2 = stat2 ? stat2.count : 0;
+          const cap2 = caps2[d];
+          const left2 = cap2 !== undefined ? Math.max(0, cap2 - used2) : null;
           const divFull = left2 !== null && left2 <= 0;
-          return `<option value="${seasonEsc(d)}"${divFull ? ' data-full="1"' : ''}>${seasonEsc(d)}${left2 !== null ? ` · ${left2}${t('people_unit')} ` + tl('남음', 'left', '剩余', 'libres') : ''}${divFull ? ' · ' + t('season_full') : ''}</option>`;
+          return `<option value="${seasonEsc(d)}"${divFull ? ' data-full="1"' : ''}>${seasonEsc(d)}${cap2 !== undefined ? ` · ${used2}/${cap2}${t('people_unit')}` : ''}${left2 !== null ? ` · ${left2}${t('people_unit')} ` + tl('남음', 'left', '剩余', 'libres') : ''}${divFull ? ' · ' + t('season_full') : ''}</option>`;
         }).join('')}</select>
         <label class="field-label">${t('season_partner')}</label>
         <input class="input" id="sapPartner" placeholder="${tl('함께 신청한 파트너 이름', 'Partner name', '搭档姓名', 'Nombre del compañero')}">
@@ -7000,11 +7050,29 @@ function seasonChipRow(kind) {
 }
 window.toggleSeasonDivChip = (kind, d) => {
   const arr = kind === 'new' ? seasonNewDivs : seasonEditDivs;
+  const caps = kind === 'new' ? seasonNewDivCaps : seasonEditDivCaps;
+  const total = seasonCapDraft(kind);
   const i = arr.indexOf(d);
-  if (i >= 0) arr.splice(i, 1); else arr.push(d);
+  const added = i < 0;
+  if (added) arr.push(d); else arr.splice(i, 1);
   if (kind === 'new') seasonNewDivs = arr; else seasonEditDivs = arr;
+  if (added) {
+    /* 새 부문에는 남은 정원을 주고, 남은 정원이 없으면 전체를 다시 고르게 나눈다 */
+    const kept = arr.filter(x => x !== d).reduce((a, x) => a + Math.max(0, Math.round(Number(caps[x]) || 0)), 0);
+    const left = Math.max(0, total - kept);
+    if (left > 0) caps[d] = left;
+    else {
+      const even = evenDivCaps(arr, total);
+      arr.forEach(x => { caps[x] = even[x]; });
+    }
+  } else {
+    delete caps[d];
+  }
+  if (kind === 'new') seasonNewDivCaps = caps; else seasonEditDivCaps = caps;
   const el = document.getElementById(kind === 'new' ? 'csDivs' : 'sedDivs');
   if (el) el.innerHTML = seasonChipRow(kind);
+  const sum = seasonDivCapTotal(kind);
+  if (arr.length && sum > 0) setSeasonTotalCap(kind, sum, false);
   renderSeasonDivCapEditor(kind);
 };
 function openSeasonEdit(sid) {
@@ -7111,7 +7179,7 @@ function seasonManageHtml(s) {
       <div style="min-width:0;">
         <div class="season-mini" style="font-weight:800;color:#C084FC;">🛡️ ${t('season_manage')}</div>
         <h3 style="margin:6px 0 2px;font-size:16px;">${seasonEsc(trTitle(s))}</h3>
-        <div class="muted mono" style="font-size:11.5px;">${seasonPeriodText(s)} · ${seasonTeams(s)}/${seasonCapacity(s)}${t('people_unit')}</div>
+        <div class="muted mono" style="font-size:11.5px;">${seasonPeriodText(s)} · ${seasonApplied(s)}/${seasonCapacity(s)}${t('people_unit')}</div>
         ${seasonDivCapHtml(s)}
       </div>
       <button class="btn btn-outline btn-sm" onclick="openSeasonDetail('${s.id}')">${t('close')}</button>
@@ -7132,7 +7200,7 @@ function seasonManageHtml(s) {
           </div>
           <div style="display:flex;gap:6px;margin-top:8px;">
             <select class="input" style="padding:7px 26px 7px 8px;font-size:12px;flex:1;min-width:0;" onchange="updateSeasonReg('${s.id}','${r.id}','division',this.value)">
-              ${(s.divisions || []).map(d => `<option value="${seasonEsc(d)}" ${r.division === d ? 'selected' : ''}>${seasonEsc(d)}</option>`).join('')}
+              ${(s.divisions || []).map(d => `<option value="${seasonEsc(d)}" ${r.division === d ? 'selected' : ''}>${seasonEsc(seasonDivOptionLabel(s, d))}</option>`).join('')}
             </select>
             <input class="input" style="padding:7px 8px;font-size:12px;flex:1;min-width:0;" value="${seasonEsc(r.seed || '')}" placeholder="${t('season_seed')}" onchange="updateSeasonReg('${s.id}','${r.id}','seed',this.value)">
             <input class="input" style="padding:7px 8px;font-size:12px;flex:1;min-width:0;" value="${seasonEsc(r.partner || '')}" placeholder="${t('season_partner')}" onchange="updateSeasonReg('${s.id}','${r.id}','partner',this.value)">
@@ -7151,7 +7219,7 @@ function seasonManageHtml(s) {
       <div class="season-mini" style="font-weight:800;margin-bottom:6px;">${t('season_add_participant')}</div>
       <select class="input" id="saddWho">${members.map(m => `<option value="${seasonEsc(m.id || m.name)}">${seasonEsc(m.name)}${m.kpLevel ? ' · ' + seasonEsc(m.kpLevel) : ''}</option>`).join('')}<option value="__guest__">${tl('게스트 직접 입력', 'Guest (type a name)', '客串（手动输入）', 'Invitado (escribir nombre)')}</option></select>
       <input class="input" id="saddGuest" placeholder="${tl('게스트 이름', 'Guest name', '客串姓名', 'Nombre del invitado')}" style="margin-top:6px;">
-      <select class="input" id="saddDiv" style="margin-top:6px;">${(s.divisions || []).map(d => `<option value="${seasonEsc(d)}">${seasonEsc(d)}</option>`).join('')}</select>
+      <select class="input" id="saddDiv" style="margin-top:6px;">${(s.divisions || []).map(d => `<option value="${seasonEsc(d)}">${seasonEsc(seasonDivOptionLabel(s, d))}</option>`).join('')}</select>
       <button class="btn btn-orange" style="width:100%;margin-top:8px;" onclick="addSeasonReg('${s.id}')">+ ${t('season_add_participant')}</button>
     </div>
     <div style="display:flex;gap:8px;margin-top:12px;">
@@ -7279,6 +7347,7 @@ window.submitSeasonApply = (sid) => {
   saveSeasonReg(reg);
   pushSeasonAdminNotif(s, 'apply', reg);
   showToast(t('season_applied'));
+  render();
   openSeasonDetail(sid);
 };
 window.cancelSeasonRegistration = (sid, rid) => {
@@ -7297,7 +7366,8 @@ window.cancelSeasonRegistration = (sid, rid) => {
   s.registrations = (s.registrations || []).filter(x => x.id !== rid);
   if (mine) pushSeasonAdminNotif(s, 'cancel', reg);
   showToast(t('season_cancelled'));
-  if (openSeasonId === sid) openSeasonDetail(sid); else render();
+  render();
+  if (openSeasonId === sid) openSeasonDetail(sid);
 };
 
 /* ---------------- 관리자 동작 ---------------- */
